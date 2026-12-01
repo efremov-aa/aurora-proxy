@@ -1057,7 +1057,8 @@
           if (j && typeof j === 'object') {
             if (!r.ok) {
               if (j.ok === undefined) j.ok = false;
-              if (!j.error && !j.msg) j.error = 'HTTP ' + r.status;
+              var reason = String(j.error || j.msg || '').trim();
+              j.error = 'HTTP ' + r.status + (reason ? ' · ' + reason : '');
             }
             return j;
           }

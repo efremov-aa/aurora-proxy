@@ -562,6 +562,14 @@ def _has_credentials(req):
     return "token=" in str(req.path or "")
 
 
+def _tailscale_peer(ip):
+    """Tailscale — зашифрованная частная сеть; её пиры неизменно доверенные."""
+    try:
+        return ipaddress.ip_address(str(ip)) in ipaddress.ip_network("100.64.0.0/10")
+    except (TypeError, ValueError):
+        return False
+
+
 def _transport_ok(req):
     """Учётные данные не идут открытым текстом вне доверенного сегмента."""
     path = str(req.path or "").split("?", 1)[0]
@@ -573,7 +581,11 @@ def _transport_ok(req):
         return True
     if not _has_credentials(req):
         return True
-    return _host_in_lan(req.client_address[0])
+    # LAN и Tailscale: сеть уже зашифрована/изолирована, POST с токеном
+    # разрешён. Раньше доступ по Tailnet давал 403 "https required", и панель
+    # показывала «Сервер недоступен» при нажатии кнопок.
+    return (_host_in_lan(req.client_address[0])
+            or _tailscale_peer(req.client_address[0]))
 
 
 _FAVICON_SVG = ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\">"
