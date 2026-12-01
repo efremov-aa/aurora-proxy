@@ -1,939 +1,541 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark">
+<html lang="ru" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aurora — прокси · меш</title>
-  <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+<title>Aurora 2.0.0 — Dock</title>
+
 </head>
-<body class="pre-lang">
-<div class="app">
+<body>
 
-  <!-- ============================================================
-       SIDEBAR
-       ============================================================ -->
-  <aside class="side" id="side">
-    <div class="side-brand">
-      <span class="cat">🐱</span>
-      <div>
-        <b>Aurora</b>
-        <small>gh edition</small>
-      </div>
-    </div>
-
-    <nav class="side-nav" id="nav">
-      <div class="ngroup">
-        <div class="ngroup-title" data-short="🏠">🏠 <span data-i18n="nav.group.home">Домашний прокси</span></div>
-        <button data-t="dashboard" class="on"><span class="ic">📊</span><span class="lb" data-i18n="nav.dash">Обзор</span></button>
-        <button data-t="keys"><span class="ic">🔑</span><span class="lb" data-i18n="nav.keys">Ключи</span></button>
-        <button data-t="warp"><span class="ic">🌀</span><span class="lb" data-i18n="nav.warp">WARP</span></button>
-        <button data-t="masque"><span class="ic">🛡️</span><span class="lb">MASQUE</span></button>
-        <button data-t="devices"><span class="ic">📱</span><span class="lb" data-i18n="nav.conn">Устройства</span></button>
-        <button data-t="connect"><span class="ic">🌐</span><span class="lb" data-i18n="nav.connect">Внешний доступ</span></button>
-        <button data-t="rusegment"><span class="ic">🇷🇺</span><span class="lb" data-i18n="nav.rusegment">Ру-сегмент</span></button>
-        <button data-t="tgws"><span class="ic">✈️</span><span class="lb" data-i18n="nav.tgws">TG-WS</span></button>
-      </div>
-
-      <div class="ngroup" id="g-mesh">
-        <div class="ngroup-title" data-short="🕸️">🕸️ <span data-i18n="nav.mesh">Меш-сеть</span></div>
-        <button data-t="mesh-join"><span class="ic">🔗</span><span class="lb" data-i18n="nav.mesh-join">Подключение</span><span class="tag live" id="tag-mesh-join">✓</span></button>
-        <button data-t="mesh-topo"><span class="ic">🌌</span><span class="lb" data-i18n="nav.mesh-topo">Топология</span></button>
-        <button data-t="mesh-routes"><span class="ic">🧭</span><span class="lb" data-i18n="nav.mesh-routes">Маршруты</span></button>
-      </div>
-
-      <div class="ngroup">
-        <div class="ngroup-title" data-short="🔄">🔄 <span data-i18n="nav.group.upd">Обновления</span></div>
-        <button data-t="update"><span class="ic">⬆️</span><span class="lb" data-i18n="nav.update">Обновление</span><span class="tag hot" id="tag-upd">NEW</span></button>
-        <button data-t="versions"><span class="ic">📚</span><span class="lb" data-i18n="nav.versions">Версии</span></button>
-      </div>
-
-      <div class="ngroup">
-        <div class="ngroup-title" data-short="⚙️">⚙️ <span data-i18n="nav.group.set">Настройки</span></div>
-        <button data-t="service"><span class="ic">🧰</span><span class="lb" data-i18n="nav.service">Сервис</span></button>
-        <button data-t="settings"><span class="ic">🧩</span><span class="lb" data-i18n="nav.settings">Сервер</span></button>
-        <button data-t="security"><span class="ic">🛡️</span><span class="lb" data-i18n="nav.security">Безопасность</span></button>
-        <button data-t="logs"><span class="ic">📜</span><span class="lb" data-i18n="nav.logs">Логи</span></button>
-      </div>
-    </nav>
-
-    <div class="side-foot">
-      <span class="dot"></span>
-      <span id="side-version">v—</span>
-      <span class="upd" id="side-upd" style="display:none" data-act="nav" data-tab="update">⬆ NEW</span>
-    </div>
-  </aside>
-
-  <!-- ============================================================
-       MAIN
-       ============================================================ -->
-  <div class="main">
-    <header class="topbar">
-      <button class="menu-btn" id="menu-btn" aria-label="Меню">☰</button>
-      <div class="tb-title"><span class="ic" id="tb-icon">📊</span><span id="tb-name">Обзор</span></div>
-      <div class="tb-pills">
-        <span class="pill off hide-sm" id="pill-vpn"><span class="dot"></span><span id="pill-vpn-t">VPN</span></span>
-        <span class="pill on hide-sm" id="pill-mesh"><span class="dot"></span>mesh</span>
-        <span class="pill mono hide-sm" id="pill-ip">—</span>
-      </div>
-      <select id="lang-sel" class="lang-sel" data-act="lang" title="Язык / Language">
-        <option value="ru">Русский</option>
-        <option value="en">English</option>
-        <option value="es">Español</option>
-        <option value="de">Deutsch</option>
-        <option value="fr">Français</option>
-        <option value="tr">Türkçe</option>
-        <option value="pt">Português</option>
-        <option value="zh">中文</option>
-        <option value="ar">العربية</option>
-        <option value="hi">हिन्दी</option>
-      </select>
-      <button id="theme-btn" class="icon-btn" title="Сменить тему">🌙</button>
-    </header>
-
-    <div class="content">
-
-      <!-- ==================================================
-           ДАШБОРД (обзор)
-           ================================================== -->
-      <section class="tab show" id="t-dashboard">
-        <div class="hero">
-          <div class="cat">🐱</div>
-          <div class="hbody">
-            <div class="hhead">
-              <h1 id="hero-title">Aurora</h1>
-              <span class="badge on" id="hero-badge">VPN</span>
-            </div>
-            <div class="hsub" id="hero-sub">прокси · загрузка</div>
-          </div>
-          <div class="hact">
-            <button class="btn primary" id="btn-vpn" data-i18n="btn.vpn-off">🌀 VPN</button>
-            <button class="btn" id="btn-rotate" data-i18n="btn.rotate">🎲 Сменить ключ</button>
-          </div>
-        </div>
-
-        <div class="metrics">
-          <div class="stat"><div class="k">🐾 <span data-i18n="dash.mode">Режим</span></div><div class="v" id="mode">–</div></div>
-          <div class="stat"><div class="k">🌍 <span data-i18n="dash.ip">Выходной IP</span></div><div class="v mono" id="egress" style="font-size:13px">–</div></div>
-          <div class="stat"><div class="k">📶 <span data-i18n="dash.conns">Соединения</span></div><div class="v" id="conns">0</div></div>
-          <div class="stat"><div class="k">📦 <span data-i18n="dash.traffic">Трафик ↓ / ↑</span></div><div class="v mono" id="traffic" style="font-size:13px">0 / 0</div></div>
-          <div class="stat" id="meshm"><div class="k">🕸️ <span data-i18n="dash.mesh-nodes">Меш-узлов</span></div><div class="v" id="mesh-count">0</div></div>
-        </div>
-
-        <!-- === Виджет: обновление === -->
-        <div class="update-card new" id="dash-update" style="display:none">
-          <div class="update-line">
-            <span class="ic">⬆️</span>
-            <div class="uinfo">
-              <div class="uver">
-                <span class="mono" id="du-cur">—</span>
-                <span class="arrow">→</span>
-                <span class="mono new-ver" id="du-new">—</span>
-                <span class="badge gold" style="font-size:10px" id="du-state-b">–</span>
-              </div>
-              <div class="usub" id="du-msg">—</div>
-            </div>
-            <div class="uact" style="display:flex;gap:8px">
-              <button class="btn ghost" data-act="nav" data-tab="update" data-i18n="upd.details">Подробнее</button>
-              <button class="btn primary" id="du-btn-upd" data-act="update-start" data-i18n="upd.now">Обновить</button>
-              <button class="btn ghost" id="du-btn-chk" data-act="update-check" data-i18n="upd.check-now" style="display:none">Проверить сейчас</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- === Виджеты === -->
-        <div class="widgets">
-
-          <!-- Меш -->
-          <div class="widget" id="dash-mesh-widget">
-            <div class="widget-head">
-              <span class="ic">🕸️</span>
-              <b data-i18n="nav.mesh">Меш-сеть</b>
-              <span class="badge" id="w-mesh-st">—</span>
-            </div>
-            <div class="widget-body" id="w-mesh-body">—</div>
-            <div class="widget-foot">
-              <button class="btn small" data-act="nav" data-tab="mesh-topo">🌌 <span data-i18n="nav.mesh-topo">Топология</span></button>
-              <button class="btn small" data-act="nav" data-tab="mesh-routes">🧭 <span data-i18n="nav.mesh-routes">Маршруты</span></button>
-            </div>
-          </div>
-
-          <!-- Здоровье прокси -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="ic">🩺</span>
-              <b data-i18n="w.proxy">Состояние прокси</b>
-              <span class="badge ok" id="w-proxy-st">работает</span>
-            </div>
-            <div class="widget-body">
-              Активный ключ <b id="w-key">—</b>, exit <b id="w-exit">—</b>. Восстановлений за сутки: <b id="w-rec">0</b>.
-            </div>
-            <div class="widget-foot">
-              <button class="btn small" data-act="nav" data-tab="keys">🔑 <span data-i18n="nav.keys">Ключи</span></button>
-              <button class="btn small" data-act="nav" data-tab="logs">📜 <span data-i18n="nav.logs">Логи</span></button>
-            </div>
-          </div>
-
-          <!-- Ру-сегмент -->
-          <div class="widget">
-            <div class="widget-head">
-              <span class="ic">🇷🇺</span>
-              <b data-i18n="nav.rusegment">Ру-сегмент</b>
-              <span class="badge warn" id="w-ru-st">—</span>
-            </div>
-            <div class="widget-body" id="w-ru-body">—</div>
-            <div class="widget-foot">
-              <button class="btn small" data-act="nav" data-tab="rusegment">🧪 <span data-i18n="w.check-ru">Проверить</span></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="ic">🛠️</span><span data-i18n="dash.manage">Управление</span></h2>
-          <div class="actions" style="margin-top:0">
-            <button class="btn" id="btn-refresh" data-i18n="pool.refresh-btn">🔄 Обновить ключи</button>
-            <button class="btn" id="btn-check" data-i18n="pool.check-btn">🧪 Проверить ключи</button>
-            <button class="btn ghost" id="btn-ping-mesh" style="display:none" data-i18n="mesh.ping-btn">📡 Пинг меш</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           КЛЮЧИ
-           ================================================== -->
-      <section class="tab" id="t-keys">
-        <div class="card">
-          <h2><span class="ic">🔑</span><span data-i18n="nav.keys-proxy">Ключи прокси</span><span class="count" id="keyinfo" data-i18n="k.keys">ключей: 0</span></h2>
-          <div class="cmd-row" style="margin-top:0">
-            <input type="text" id="keyuri" data-i18n-placeholder="keys.uri-ph" placeholder="vless://… вставьте свою ссылку (Reality)">
-            <button class="btn primary" data-act="key-add">➕ <span data-i18n="keys.add">Свой ключ</span></button>
-          </div>
-          <div class="actions tight">
-            <button class="btn small" data-act="key-clean">🧹 <span data-i18n="keys.clean">Очистить мёртвые</span></button>
-            <span class="spacer"></span>
-            <span class="badge mono" data-i18n="keys.src">github + свои</span>
-          </div>
-          <!-- A-831: на каком этапе проверка ключей. comm занят каналом, поэтому
-     прогресс проверки показывается отдельно, с процентами. -->
-          <div id="check-bar" style="display:none;margin:10px 0 2px">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-              <span class="hint" id="check-msg" style="margin:0">—</span>
-              <span class="badge mono" id="check-pct">0%</span>
-            </div>
-            <div class="bar"><div class="bar-fill" id="check-fill" style="width:0%"></div></div>
-          </div>
-          <div class="tbl-wrap" style="margin-top:12px">
-            <table>
-              <thead><tr><th data-i18n="th.tag">Тег</th><th data-i18n="th.source">Источник</th><th data-i18n="th.status">Статус</th><th data-i18n="th.ping">Пинг</th><th data-i18n="th.exit">Exit IP</th><th data-i18n="th.sites">Sites</th><th></th></tr></thead>
-              <tbody id="keyrows"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           УСТРОЙСТВА
-           ================================================== -->
-      <section class="tab" id="t-warp">
-        <div class="card">
-          <h3><span class="ic">🌀</span><span data-i18n="warp.head">Резервный канал Cloudflare WARP</span></h3>
-          <!-- A-WARP-M: rezervnyy kanal Cloudflare WARP, SPISOK konfigov -->
-          <div class="kchk" id="warp-box">
-            <div class="kchk-head">
-              <span class="kchk-t">🌀 Резерв WARP</span>
-              <span class="badge mono" id="warp-state">–</span>
-              <span class="badge mono" id="warp-mode">–</span>
-            </div>
-            <div class="metrics chk">
-              <div class="stat"><div class="k">🔐 Выбранный конфиг</div><div class="v" id="warp-ep">–</div></div>
-              <div class="stat"><div class="k">📤 Выход IP</div><div class="v" id="warp-ip">–</div></div>
-              <div class="stat"><div class="k">🚧 Канал</div><div class="v" id="warp-active">–</div></div>
-            </div>
-            <div class="tbl-wrap" style="margin-top:8px">
-              <table>
-                <thead><tr><th>Конфиг</th><th>Сервер</th><th>Маскировка</th><th>Выход IP</th><th></th></tr></thead>
-                <tbody id="warp-configs"><tr><td colspan="5" class="empty">🜄 Конфигов пока нет — загрузи первый</td></tr></tbody>
-              </table>
-            </div>
-            <div class="kchk-foot">
-              <input type="file" id="warp-file" accept=".json,application/json" hidden>
-              <input type="text" id="warp-name" class="inp" placeholder="Имя конфига" maxlength="40" style="width:150px">
-              <button class="btn small" data-act="warp-upload">⬇ Загрузить конфиг</button>
-              <button class="btn small" data-act="warp-use">▶ Канал на WARP</button>
-              <button class="btn small" id="warp-off" data-act="warp-mode" data-mode="off">⏹ Выключить</button>
-              <button class="btn small" id="warp-auto" data-act="warp-mode" data-mode="auto">🤖 Авто</button>
-              <button class="btn small" id="warp-on" data-act="warp-mode" data-mode="on">🔁 Всегда</button>
-              <button class="btn small" data-act="warp-clear">🗑 Удалить всё</button>
-            </div>
-            <div class="hint" id="warp-note">Каждый конфиг — отдельный сервер WARP. Выбери рядом, каким каналом питать трафик.</div>
-          </div>
-        </div>
-      </section>
-      <section class="tab" id="t-masque">
-        <div class="card">
-          <h3><span class="ic">🛡️</span>Резервный канал Cloudflare WARP (MASQUE)</h3>
-          <div class="kchk" id="masque-box">
-            <div class="kchk-head">
-              <span class="kchk-t">🛡️ MASQUE WARP (mihomo)</span>
-              <span class="badge mono" id="masque-state">–</span>
-            </div>
-            <div class="metrics chk">
-              <div class="stat"><div class="k">🔐 Выбранный конфиг</div><div class="v" id="masque-ep">–</div></div>
-              <div class="stat"><div class="k">📤 Выход IP</div><div class="v" id="masque-ip">–</div></div>
-              <div class="stat"><div class="k">🚧 mihomo</div><div class="v" id="masque-active">–</div></div>
-              <div class="stat"><div class="k">⏱ Автопроверка</div><div class="v" id="masque-auto">–</div></div>
-            </div>
-            <div class="tbl-wrap" style="margin-top:8px">
-              <table>
-                <thead><tr><th>Конфиг</th><th>Сервер</th><th>Выход IP</th><th></th></tr></thead>
-                <tbody id="masque-configs"><tr><td colspan="4" class="empty">Конфигов пока нет — загрузи первый</td></tr></tbody>
-              </table>
-            </div>
-            <div class="kchk-foot">
-              <input type="file" id="masque-file" accept=".json,.yaml,.yml,application/json,text/yaml" hidden>
-              <input type="text" id="masque-name" class="inp" placeholder="Имя конфига" maxlength="40" style="width:150px">
-              <button class="btn small primary" data-act="masque-create" title="Создать MASQUE-конфиг локально: ключ + регистрация Cloudflare, без сайта">➕ Создать конфиг</button>
-              <button class="btn small" data-act="masque-fetch" title="Выпустить свежий MASQUE-конфиг и сразу поднять канал">✨ Получить конфиг с сайта</button>
-              <button class="btn small" data-act="masque-upload">⬇ Загрузить конфиг</button>
-              <button class="btn small" data-act="masque-apply">▶ Применить</button>
-              <button class="btn small" data-act="masque-clear">🗑 Удалить всё</button>
-              <button class="btn small" id="masque-toggle" data-act="masque-toggle">⏹ Выключить внешний канал</button>
-            </div>
-            <div class="hint" id="masque-note">«➕ Создать конфиг» — свежий ключ и регистрация в Cloudflare прямо здесь, без сайта-генератора 🐾. «✨ Получить конфиг с сайта» — запасной вариант. Конфиг вручную: https://warp-generation.github.io/ — JSON или Clash-YAML.</div>
-          </div>
-        </div>
-      </section>
-      <section class="tab" id="t-devices">
-        <div class="card">
-          <h2><span class="ic">📱</span><span data-i18n="dev.conn">Устройства в сети</span></h2>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th data-i18n="th.device">Устройство</th><th>IP</th><th data-i18n="th.conn">Conn</th><th data-i18n="th.dl">↓ Скачано</th><th data-i18n="th.ul">↑ Отдано</th></tr></thead>
-              <tbody id="devrows"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           ВНЕШНИЙ ДОСТУП
-           ================================================== -->
-      <section class="tab" id="t-connect">
-        <div class="card">
-          <h2><span class="ic">🌐</span><span data-i18n="cx.head">Подключение извне</span><span class="count" id="cx-flag-wrap"><span class="badge off" id="cx-flag">выключено</span></span></h2>
-          <p class="hint" data-i18n="cx.hint">Готовая vless-ссылка на ваш прокси. Вставьте её в v2rayN / v2rayNG / NekoBox — и трафик пойдёт через этот сервер откуда угодно.</p>
-          <div class="qr-box" id="cx-qr"></div>
-          <div class="cmd-row">
-            <input type="text" id="cx-link" readonly>
-            <button class="btn" data-act="cx-copy">📋 <span data-i18n="btn.copy">Копировать</span></button>
-          </div>
-          <div class="metrics" style="margin:12px 0 0">
-            <div class="stat"><div class="k">🔗 <span data-i18n="cx.addr">Адрес</span></div><div class="v mono" id="cx-host" style="font-size:13px">–</div></div>
-            <div class="stat"><div class="k">🔌 <span data-i18n="cx.port">Порт</span></div><div class="v mono" id="cx-port" style="font-size:13px">–</div></div>
-            <div class="stat"><div class="k">🆔 <span data-i18n="cx.uuid">UUID</span></div><div class="v mono" id="cx-uuid" style="font-size:11px">–</div></div>
-            <div class="stat"><div class="k">🛡️ <span data-i18n="cx.sni">SNI</span></div><div class="v mono" id="cx-sni" style="font-size:13px">–</div></div>
-          </div>
-          <div class="actions" style="margin:12px 0 0">
-            <button class="btn small" id="cx-toggle" data-act="cx-toggle">⏹ Выключить внешний VLESS</button>
-          </div>
-          <p class="hint" style="margin-top:12px">⚠️ Пробросьте порт <b id="cx-hint-port">–</b> на роутере (WAN → <span id="cx-hint-host">–</span>), иначе извне сервер недоступен.</p>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           РУ-СЕГМЕНТ
-           ================================================== -->
-      <section class="tab" id="t-rusegment">
-        <div class="card">
-          <h2><span class="ic">🇷🇺</span><span data-i18n="nav.rusegment">Ру-сегмент</span><span class="count" id="ru-flag-wrap"><span class="badge warn" id="ru-flag">частично</span></span></h2>
-          <p class="hint" data-i18n="ru.hint">Доступность российских ресурсов напрямую с сервера (без VPN). Если сегмент работает — RU-сайты открываются без прокси.</p>
-          <div class="cmd-row region-row" style="flex-wrap:wrap;margin:0 0 12px">
-            <span class="badge" id="rg-title">🇷🇺 <span data-i18n="nav.rusegment">Ру-сегмент</span></span>
-            <select id="rg-sel" style="max-width:240px"></select>
-            <input type="text" id="rg-custom" data-i18n-placeholder="ru.custom-ph" placeholder="Доп. домены через запятую (необязательно)" style="flex:1;min-width:180px">
-            <button class="btn small" data-act="regions-save">💾 <span data-i18n="btn.save">Сохранить</span></button>
-          </div>
-          <div class="metrics" style="margin:0 0 12px">
-            <div class="stat"><div class="k">✅ <span data-i18n="ru.ok">Доступно</span></div><div class="v" id="ru-ok">0/0</div></div>
-            <div class="stat"><div class="k">💀 <span data-i18n="ru.bad">Проблемы</span></div><div class="v" id="ru-bad">0</div></div>
-            <div class="stat"><div class="k">⚡ <span data-i18n="ru.med">Медиана</span></div><div class="v mono" id="ru-med">–</div></div>
-            <div class="stat"><div class="k">🕐 <span data-i18n="ru.ts">Проверено</span></div><div class="v mono" id="ru-ts" style="font-size:13px">–</div></div>
-          </div>
-          <div class="actions" style="margin-top:0">
-            <button class="btn" id="ru-run" data-act="ru-check">🧪 <span data-i18n="ru.check-now">Проверить сейчас</span></button>
-            <button class="btn small" id="ru-failonly" data-act="ru-toggle-fail">💀 Только проблемы</button>
-          </div>
-          <div class="tbl-wrap" style="margin-top:12px">
-            <table>
-              <thead><tr><th data-i18n="th.domain">Домен</th><th>IP</th><th>HTTP</th><th data-i18n="th.time">Время</th><th data-i18n="th.status">Статус</th></tr></thead>
-              <tbody id="rurows"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           TG-WS
-           ================================================== -->
-      <section class="tab" id="t-tgws">
-        <div class="card">
-          <h2><span class="ic">✈️</span><span data-i18n="tgws.head">Telegram WS-прокси</span></h2>
-          <div class="metrics" style="margin:0 0 12px">
-            <div class="stat"><div class="k">⚙️ <span data-i18n="tgws.proc">Процесс</span></div><div class="v" id="tg-on">–</div></div>
-            <div class="stat"><div class="k">🔌 <span data-i18n="cx.port">Порт</span></div><div class="v mono" id="tg-port" style="font-size:13px">–</div></div>
-            <div class="stat"><div class="k">🤫 <span data-i18n="tgws.secret">Секрет</span></div><div class="v mono" id="tg-sec" style="font-size:13px">–</div></div>
-          </div>
-          <div class="actions" style="margin-top:0">
-            <button class="btn" data-act="tgws-restart">🔄 <span data-i18n="tgws.restart">Рестарт TG-WS</span></button>
-            <button class="btn small" id="tg-toggle" data-act="tg-toggle">⏹ Выключить TG-WS</button>
-          </div>
-          <div class="qr-box" id="tg-qr"></div>
-          <h3 style="font-size:13px;font-weight:800;margin:14px 0 8px"><span data-i18n="tgws.link">Ссылка для клиента</span></h3>
-          <div class="cmd-row" style="margin-top:0">
-            <input type="text" id="tg-link" readonly autocomplete="off" placeholder="tg://proxy?...">
-            <button class="btn small" data-act="tg-copy" data-copy="link">📋 <span data-i18n="tgws.copy">Копировать</span></button>
-          </div>
-          <h3 style="font-size:13px;font-weight:800;margin:14px 0 8px"><span data-i18n="tgws.secret">Секрет</span></h3>
-          <div class="cmd-row" style="margin-top:0">
-            <input type="text" id="tg-secret" readonly autocomplete="off" class="mono" placeholder="—">
-            <button class="btn small" data-act="tg-copy" data-copy="secret">📋 <span data-i18n="tgws.copy">Копировать</span></button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           МЕШ · ПОДКЛЮЧЕНИЕ
-           ================================================== -->
-      <section class="tab" id="t-mesh-join">
-        <div class="invite-box">
-          <h3><span>🔗</span><span data-i18n="mj.head">Подключение к меш-сети</span></h3>
-          <p data-i18n="mj.p">Ваш прокси может быть частью приватной меш-сети Aurora. Это даёт доступ к эксклюзивным локациям других участников, автоматический обход блокировок и резервные маршруты.</p>
-          <div class="invite-input">
-            <input type="text" id="mesh-invite" data-i18n-placeholder="mj.invite-ph" placeholder="Вставьте invite-код меша (например: aurora-home-a1b2c3d4)">
-            <button class="btn primary" data-act="mesh-join">🔗 <span data-i18n="mj.join">Подключиться</span></button>
-          </div>
-        </div>
-
-        <div class="metrics">
-          <div class="stat"><div class="k">🕸️ <span data-i18n="mj.st">Статус меша</span></div><div class="v" id="mesh-join-st">–</div></div>
-          <div class="stat"><div class="k">📛 <span data-i18n="mj.name">Имя меша</span></div><div class="v mono" style="font-size:14px" id="mi-name">–</div></div>
-          <div class="stat"><div class="k">👤 <span data-i18n="mj.role">Роль</span></div><div class="v" id="mi-role">–</div></div>
-          <div class="stat"><div class="k">🛰️ <span data-i18n="mj.nodes">Узлов доступно</span></div><div class="v" id="mi-nodes">0</div></div>
-          <div class="stat"><div class="k">⏱️ <span data-i18n="mj.ping">Пинг до хаба</span></div><div class="v mono" style="font-size:14px" id="mi-ping">–</div></div>
-          <div class="stat"><div class="k">🔐 <span data-i18n="mj.enc">Шифрование</span></div><div class="v" id="mi-enc">–</div></div>
-        </div>
-
-        <div class="card">
-          <h2><span class="ic">📋</span><span data-i18n="mj.what">Что даёт меш</span></h2>
-          <div class="widget-body" style="font-size:13px">
-            <ul style="list-style:none;display:flex;flex-direction:column;gap:6px">
-              <li>✓ <b>Общие локации</b> — доступ к узлам других участников (Германия, Нидерланды, Турция и др.)</li>
-              <li>✓ <b>Резервные маршруты</b> — если один узел упал, трафик автоматически идёт через другой</li>
-              <li>✓ <b>Локальный обход блокировок</b> — трафик между устройствами меша идёт напрямую</li>
-              <li>✓ <b>Общий белый список</b> — синхронизация правил между всеми вашими прокси</li>
-            </ul>
-          </div>
-          <div class="actions">
-            <button class="btn danger" data-act="mesh-leave">⛔ <span data-i18n="mj.leave">Покинуть меш</span></button>
-            <button class="btn ghost" data-act="mesh-regen">🔄 <span data-i18n="mj.regen">Обновить invite</span></button>
-          </div>
-        </div>
-
-      </section>
-
-      <!-- ==================================================
-           МЕШ · ТОПОЛОГИЯ
-           ================================================== -->
-      <section class="tab" id="t-mesh-topo">
-        <div class="card">
-          <h2><span class="ic">🌌</span><span data-i18n="nav.mesh-topo">Топология меша</span><span class="count" id="mesh-topo-name">–</span></h2>
-          <p class="hint" data-i18n="mt.hint">Ваш прокси (в центре) и узлы других участников меша. Соединения активны, если трафик ходит через них.</p>
-          <div class="mesh-canvas" id="mesh-svg">
-            <svg viewBox="0 0 800 340" preserveAspectRatio="xMidYMid meet">
-              <path class="mesh-link active" d="M400,170 L180,90"/>
-              <path class="mesh-link active" d="M400,170 L640,90"/>
-              <path class="mesh-link" d="M400,170 L180,250"/>
-              <path class="mesh-link active" d="M400,170 L640,250"/>
-              <path class="mesh-link" d="M180,90 L640,90"/>
-              <path class="mesh-link" d="M180,250 L640,250"/>
-              <path class="mesh-link" d="M180,90 L180,250"/>
-              <path class="mesh-link" d="M640,90 L640,250"/>
-
-              <g class="mesh-node" color="var(--primary)">
-                <circle cx="400" cy="170" r="22" fill="var(--primary)" opacity=".15"/>
-                <circle cx="400" cy="170" r="14" fill="var(--primary)"/>
-                <text x="400" y="205">🏠 <tspan data-i18n="g.you">Вы</tspan></text>
-              </g>
-
-              <g class="mesh-node" color="var(--ok)">
-                <circle cx="180" cy="90" r="12" fill="var(--ok)"/>
-                <text x="180" y="118">🇩🇪 Frankfurt</text>
-              </g>
-              <g class="mesh-node" color="var(--ok)">
-                <circle cx="640" cy="90" r="12" fill="var(--ok)"/>
-                <text x="640" y="118">🇳🇱 Amsterdam</text>
-              </g>
-              <g class="mesh-node" color="var(--warn)">
-                <circle cx="180" cy="250" r="12" fill="var(--warn)"/>
-                <text x="180" y="278">🇫🇮 Helsinki</text>
-              </g>
-              <g class="mesh-node" color="var(--ok)">
-                <circle cx="640" cy="250" r="12" fill="var(--ok)"/>
-                <text x="640" y="278">🇹🇷 Istanbul</text>
-              </g>
-            </svg>
-            <div class="mesh-toolbar">
-              <button class="on" title="Авто-раскладка" data-act="toast" data-msg="Авто-раскладка 🐾">🌐</button>
-              <button title="Обновить" data-act="mesh-refresh">🔄</button>
-            </div>
-            <div class="mesh-legend">
-              <span><i style="background:var(--primary)"></i><span data-i18n="g.you">Вы</span></span>
-              <span><i style="background:var(--ok)"></i><span data-i18n="status.on">Онлайн</span></span>
-              <span><i style="background:var(--warn)"></i><span data-i18n="status.warn">Нестабильно</span></span>
-              <span><i style="background:var(--bad)"></i><span data-i18n="status.off">Оффлайн</span></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="card pad-0">
-          <div style="padding:14px 18px 12px;border-bottom:1px solid var(--line)">
-            <h2 style="margin:0"><span class="ic">🛰️</span><span data-i18n="mj.nodes">Доступные узлы</span></h2>
-          </div>
-          <div class="tbl-wrap" style="border-radius:0;border:none">
-            <table>
-              <thead><tr><th data-i18n="th.node">Узел</th><th data-i18n="th.region">Регион</th><th data-i18n="th.status">Статус</th><th data-i18n="th.ping">Пинг</th><th data-i18n="th.route">Маршрут</th></tr></thead>
-              <tbody id="mesh-nodes"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           МЕШ · МАРШРУТЫ
-           ================================================== -->
-      <section class="tab" id="t-mesh-routes">
-        <div class="card">
-          <h2><span class="ic">🧭</span><span data-i18n="nav.mesh-routes">Маршруты</span></h2>
-          <p class="hint" data-i18n="routes.local"></p>
-          <p class="hint" data-i18n="mrt.hint">Правила, какой трафик через какой узел выходит в интернет. Порядок — сверху вниз.</p>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>#</th><th data-i18n="th.what">Что</th><th data-i18n="th.via">Куда</th><th data-i18n="th.proto">Протокол</th><th data-i18n="th.status">Статус</th><th></th></tr></thead>
-              <tbody id="mesh-routes"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-<!-- ==================================================
-           ОБНОВЛЕНИЕ
-           ================================================== -->
-      <section class="tab" id="t-update">
-        <div class="update-card new" id="upd-card">
-          <div class="update-line">
-            <span class="ic">⬆️</span>
-            <div class="uinfo">
-              <div class="uver">
-                <span class="mono" id="upd-cur">—</span>
-                <span class="arrow">→</span>
-                <span class="mono new-ver" id="upd-new">—</span>
-                <span class="badge gold" style="font-size:10px" id="upd-state-b">–</span>
-              </div>
-              <div class="usub" id="upd-msg">—</div>
-            </div>
-            <div class="uact" style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="btn primary" id="upd-btn-upd" data-act="update-start">⬆️ <span data-i18n="upd.apply">Обновить сейчас</span></button>
-              <button class="btn ghost" id="upd-btn-chk" data-act="update-check" style="display:none">🔍 <span data-i18n="upd.check-now">Проверить сейчас</span></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="ic">⚙️</span><span data-i18n="upd.auto">Автообновление</span></h2>
-          <p class="hint" data-i18n="upd.auto-hint">Обновление производится из GitHub-релизов. Бинарник скачивается, проверяется, заменяется атомарно — прокси перезапускается за пару секунд.</p>
-          <div class="cmd-row">
-            <select id="upd-channel">
-              <option value="stable" selected data-i18n="upd.stable">stable — только стабильные</option>
-              <option value="rc" data-i18n="upd.rc">rc — кандидаты в релиз</option>
-              <option value="nightly" data-i18n="upd.nightly">nightly — ночные сборки</option>
-            </select>
-            <select id="upd-mode">
-              <option value="auto" selected data-i18n="upd.mode-auto">Автообновление включено</option>
-              <option value="notify" data-i18n="upd.mode-notify">Только уведомлять</option>
-              <option value="off" data-i18n="upd.mode-off">Не проверять</option>
-            </select>
-            <button class="btn small" data-act="update-save" data-i18n="btn.save">Сохранить</button>
-          </div>
-          <div class="actions tight">
-            <button class="btn small" data-act="update-check">🔍 <span data-i18n="upd.check-now">Проверить сейчас</span></button>
-            <span class="spacer"></span>
-            <span class="badge" id="upd-last">Проверено: –</span>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="ic">🛡️</span><span data-i18n="upd.src">Источник обновлений</span></h2>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th data-i18n="th.param">Параметр</th><th data-i18n="th.val">Значение</th></tr></thead>
-              <tbody>
-                <tr><td data-i18n="upd.repo">Репозиторий</td><td class="mono" id="upd-repo">–</td></tr>
-                <tr><td data-i18n="upd.sig">Проверка подписи</td><td><span class="chip st-ok">sha256</span></td></tr>
-                <tr><td data-i18n="upd.rollback">Откат при сбое</td><td><span class="chip st-ok">бэкап</span></td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           ВЕРСИИ
-           ================================================== -->
-      <section class="tab" id="t-versions">
-        <div class="card pad-0">
-          <div style="padding:14px 18px 12px;border-bottom:1px solid var(--line)">
-            <h2 style="margin:0"><span class="ic">📚</span><span data-i18n="ver.head">История версий</span></h2>
-          </div>
-          <div id="ver-list"></div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           НАСТРОЙКИ · СЕРВЕР
-           ================================================== -->
-      <section class="tab" id="t-settings">
-        <div class="card">
-          <h2><span class="ic">🧩</span><span data-i18n="set.head">Параметры сервера</span></h2>
-          <div class="metrics" style="margin:0 0 12px">
-            <div class="stat"><div class="k">🖥️ <span data-i18n="set.host">Хост</span></div><div class="v mono" style="font-size:13px" id="set-host">–</div></div>
-            <div class="stat"><div class="k">🔌 <span data-i18n="set.port">Xray-порт</span></div><div class="v mono" style="font-size:13px" id="set-port">–</div></div>
-            <div class="stat"><div class="k">🏷️ <span data-i18n="set.ver">Версия</span></div><div class="v mono" style="font-size:13px" id="set-ver">–</div></div>
-            <div class="stat"><div class="k">⏱️ <span data-i18n="set.uptime">Аптайм</span></div><div class="v mono" style="font-size:13px" id="set-up">–</div></div>
-          </div>
-          <div style="font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted-2);margin:16px 0 8px" data-i18n="set.common">Общие</div>
-          <div class="cmd-row">
-            <input type="text" id="set-name" data-i18n-placeholder="set.name-ph" placeholder="Название сервера" value="">
-            <button class="btn small" data-act="settings-save" data-i18n="btn.save">Сохранить</button>
-          </div>
-          <div style="font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted-2);margin:16px 0 8px" data-i18n="set.vis">Видимость вкладок</div>
-          <div class="widget-body" style="display:flex;flex-direction:column;gap:8px;font-size:13px">
-            <div><span class="ic">🕸️</span> <span data-i18n="set.show-mesh">Включить меш-сеть</span>: <b class="chip" id="set-st-mesh">–</b></div>
-          </div>
-          <div style="font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted-2);margin:16px 0 8px" data-i18n="set.mesh">Меш</div>
-          <div class="cmd-row">
-            <input type="text" id="meshid" data-i18n-placeholder="set.meshid-ph" placeholder="ID меша" value="" readonly>
-            <button class="btn small" data-act="invite-copy">🔗 <span data-i18n="set.copy-invite">Копировать invite</span></button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           НАСТРОЙКИ · БЕЗОПАСНОСТЬ
-           ================================================== -->
-      <section class="tab" id="t-security">
-        <div class="card">
-          <h2><span class="ic">🛡️</span><span data-i18n="nav.security">Безопасность</span></h2>
-          <p class="hint" data-i18n="sec.hint">Admin-токен панели и Reality-ключи внешнего доступа. Меняется на живой конфиг.</p>
-          <div style="font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted-2);margin:16px 0 8px" data-i18n="sec.panel">Панель</div>
-          <div class="cmd-row">
-            <input type="password" id="sec-token" data-i18n-placeholder="sec.tok-ph" placeholder="Admin-токен (Bearer) — нужен для POST /api/*" autocomplete="off"
-                   data-i18n-placeholder="sec.tok-ph">
-            <button class="btn primary" data-act="sec-login">🔑 <span data-i18n="btn.login">Войти</span></button>
-            <button class="btn ghost" id="sec-logout" style="display:none" data-act="sec-logout" data-i18n="btn.logout">Выйти</button>
-          </div>
-           <div class="metrics" style="margin:0 0 12px">
-             <div class="stat"><div class="k">⚙️ <span data-i18n="sec.tok">Admin-токен</span></div><div class="v mono" id="sec-en" style="font-size:13px">–</div></div>
-             <div class="stat"><div class="k">🔑 <span data-i18n="sec.acc-v">Access</span></div><div class="v mono" id="sec-acc" style="font-size:13px">–</div></div>
-             <div class="stat"><div class="k">🛡️ 2FA PIN</div><div class="v mono" id="sec-2fa" style="font-size:13px">–</div></div>
-           </div>
-           <div class="cmd-row">
-             <input type="password" id="sec-pin" placeholder="PIN 2FA" autocomplete="off">
-             <button class="btn small" id="sec-2fa-on-b" data-act="sec-2fa-on" data-i18n="sec.2fa-on">Включить 2FA</button>
-             <button class="btn ghost" id="sec-2fa-off-b" data-act="sec-2fa-off" data-i18n="sec.2fa-off" style="display:none">Выключить 2FA</button>
-           </div>
-           <div style="font-size:11px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;color:var(--muted-2);margin:16px 0 8px" data-i18n="sec.reality">Reality</div>
-          <div class="cmd-row">
-            <input type="text" id="sec-pbk" data-i18n-placeholder="sec.pbk-ph" placeholder="public key" readonly value="–">
-            <button class="btn small" data-act="sec-rotate">🔄 <span data-i18n="sec.rotate">Ротация ключей</span></button>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           ЛОГИ
-           ================================================== -->
-      <section class="tab" id="t-logs">
-        <div class="card">
-          <h2><span class="ic">📜</span><span data-i18n="log.head">Системный лог</span><span class="count mono" id="log-count">0</span></h2>
-          <div class="logbox tall" id="log"><span data-i18n="log.loading">загрузка…</span></div>
-          <div class="actions tight">
-            <button class="btn small" data-act="log-load">🔄 <span data-i18n="log.refresh">Обновить</span></button>
-            <button class="btn small" data-act="toast" data-msg="Лог скачивается с сервера…">⬇ <span data-i18n="log.download">Скачать</span></button>
-          </div>
-        </div>
-        <div class="card">
-          <h2><span class="ic">🩹</span><span data-i18n="rclog.head">Журнал recovery</span><span class="count mono" id="rclog-count">0</span></h2>
-          <div class="logbox tall" id="rclog"><span data-i18n="log.loading">загрузка…</span></div>
-        </div>
-      </section>
-
-      <!-- ==================================================
-           СЕРВИС: диагностика · скорость · автопроверка · бэкап
-           A-1040 «Кот-смотритель»
-           ================================================== -->
-      <section class="tab" id="t-service">
-        <div class="card">
-          <h2><span class="ic">🩺</span><span data-i18n="svc.diag.head">Диагностика</span><span class="count"><span class="badge" id="diag-state">—</span></span></h2>
-          <p class="hint" data-i18n="svc.diag.hint">Одна кнопка проверяет канал целиком: порт xray, прямой выход, выход через прокси, выходной IP, DNS, TG-WS и резервные каналы. Запускается в фоне.</p>
-          <div class="actions" style="margin-top:0">
-            <button class="btn primary" id="svc-diag-run" data-act="svc-diag-run">🧪 <span data-i18n="svc.diag.run">Проверить всё</span></button>
-            <span class="spacer"></span>
-            <span class="badge mono" id="diag-ts">—</span>
-          </div>
-          <div class="tbl-wrap" style="margin-top:12px">
-            <table>
-              <thead><tr><th data-i18n="svc.diag.c1">Проверка</th><th data-i18n="svc.diag.c2">Статус</th><th data-i18n="svc.diag.c3">Время</th><th data-i18n="svc.diag.c4">Подробность</th></tr></thead>
-              <tbody id="svc-diag-rows"><tr><td colspan="4" class="empty" data-i18n="svc.diag.empty">проверка ещё не запускалась</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="ic">📶</span><span data-i18n="svc.speed.head">Замер скорости</span><span class="count"><span class="badge mono" id="speed-state">—</span></span></h2>
-          <p class="hint" data-i18n="svc.speed.hint">Замер идёт через тот же mixed-порт, что используете вы. Скачивается 5 МБ и отправляется 1 МБ — при дорогом канале жмите по необходимости.</p>
-          <div class="metrics" style="margin:0 0 12px">
-            <div class="stat"><div class="k">⏱️ <span data-i18n="svc.speed.ping">Пинг</span></div><div class="v mono" id="speed-ping">–</div></div>
-            <div class="stat"><div class="k">⬇️ <span data-i18n="svc.speed.down">Загрузка</span></div><div class="v mono" id="speed-down">–</div></div>
-            <div class="stat"><div class="k">⬆️ <span data-i18n="svc.speed.up">Отдача</span></div><div class="v mono" id="speed-up">–</div></div>
-            <div class="stat"><div class="k">🎯 <span data-i18n="svc.speed.target">Сервер</span></div><div class="v mono" id="speed-target" style="font-size:13px">–</div></div>
-          </div>
-          <div class="actions" style="margin-top:0">
-            <button class="btn primary" id="svc-speed-run" data-act="svc-speed-run">▶ <span data-i18n="svc.speed.run">Замерить</span></button>
-            <span class="spacer"></span>
-            <span class="badge mono" id="speed-ts">—</span>
-          </div>
-          <div class="tbl-wrap" style="margin-top:12px">
-            <table>
-              <thead><tr><th data-i18n="th.date">Дата</th><th data-i18n="svc.speed.col-down">↓ Мбит/с</th><th data-i18n="svc.speed.col-up">↑ Мбит/с</th><th data-i18n="th.time">Пинг</th></tr></thead>
-              <tbody id="svc-speed-rows"><tr><td colspan="4" class="empty" data-i18n="svc.speed.empty">замер ещё не выполнялся</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2><span class="ic">🤖</span><span data-i18n="svc.auto.head">Автопроверка ключей</span><span class="count"><span class="badge" id="auto-state">—</span></span></h2>
-          <p class="hint" data-i18n="svc.auto.hint">Проверять пул по расписанию: мёртвые ключи уходят сами, панель поднимает живой. Журнал — последние события.</p>
-          <div class="widget-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
-            <label class="chk"><input type="checkbox" id="svc-auto-on"> <span data-i18n="svc.auto.enable">Включить автопроверку</span></label>
-            <div class="cmd-row">
-              <select id="svc-auto-interval">
-                <option value="60">1 ч</option>
-                <option value="180">3 ч</option>
-                <option value="360">6 ч</option>
-                <option value="720">12 ч</option>
-                <option value="1440">24 ч</option>
-                <option value="10080">7 дней</option>
-              </select>
-              <button class="btn small" data-act="svc-auto-save" data-i18n="btn.save">Сохранить</button>
-              <button class="btn small" data-act="svc-auto-run" data-i18n="svc.auto.run">Проверить сейчас</button>
-            </div>
-            <div class="hint" style="margin:0"><span data-i18n="svc.auto.next">Следующий запуск:</span> <b class="mono" id="auto-next">—</b></div>
-          </div>
-          <div class="logbox tall" id="svc-auto-log" style="margin-top:10px"><span data-i18n="svc.auto.empty">событий пока нет</span></div>
-        </div>
-
-        <div class="card">
-          <h2><span class="ic">🗄️</span><span data-i18n="svc.backup.head">Бэкап и восстановление</span></h2>
-          <p class="hint" data-i18n="svc.backup.hint">Настройки, пул ключей и конфиги WARP/MASQUE упаковываются в ZIP, зашифрованный паролем. Порты и учётные данные панели в архив не попадают.</p>
-          <div class="cmd-row" style="margin-top:0">
-            <input type="password" id="svc-backup-pass" data-i18n-placeholder="svc.backup.pass-ph" placeholder="Пароль архива (минимум 8 символов)" autocomplete="off" style="flex:1;min-width:200px">
-            <button class="btn primary" data-act="svc-backup-export">⬇ <span data-i18n="svc.backup.export">Скачать бэкап</span></button>
-          </div>
-          <div class="cmd-row" style="margin-top:10px">
-            <input type="file" id="svc-backup-file" accept=".zip,application/zip" hidden>
-            <button class="btn small" data-act="svc-backup-pick">📂 <span data-i18n="svc.backup.pick">Выбрать файл</span></button>
-            <span class="badge mono" id="svc-backup-name">—</span>
-            <button class="btn small primary" data-act="svc-backup-import">♻️ <span data-i18n="svc.backup.restore">Восстановить</span></button>
-          </div>
-        </div>
-
-        <!-- A-120 «Кот-диспетчер»: авто-переключение резерва -->
-        <div class="card">
-          <h2><span class="ic">🔀</span><span data-i18n="svc.fo.head">Авто-переключение резерва</span><span class="count"><span class="badge" id="fo-state">—</span></span></h2>
-          <p class="hint" data-i18n="svc.fo.hint">Диспетчер следит за VLESS-пулом, MASQUE и WARP: основной канал умер — трафик уходит на живой резерв, ожил — возвращается. Ручной выбор канала ставит паузу.</p>
-          <div class="widget-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
-            <label class="chk"><input type="checkbox" id="svc-fo-on"> <span data-i18n="svc.fo.enable">Включить диспетчер</span></label>
-            <div class="cmd-row">
-              <select id="svc-fo-interval">
-                <option value="30">30 с</option>
-                <option value="60">1 мин</option>
-                <option value="120">2 мин</option>
-                <option value="300">5 мин</option>
-                <option value="600">10 мин</option>
-              </select>
-              <button class="btn small" data-act="svc-failover-save" data-i18n="btn.save">Сохранить</button>
-              <button class="btn small" data-act="svc-failover-run" data-i18n="svc.fo.run">Проверить сейчас</button>
-            </div>
-            <div class="hint" style="margin:0"><span data-i18n="svc.fo.decision">Решение:</span> <b class="mono" id="fo-decision">—</b></div>
-          </div>
-          <div class="logbox tall" id="svc-fo-log" style="margin-top:10px"><span data-i18n="svc.fo.empty">переключений пока нет</span></div>
-        </div>
-
-        <!-- A-121 «Кот-диспетчер»: TG-уведомления -->
-        <div class="card">
-          <h2><span class="ic">📨</span><span data-i18n="svc.nt.head">TG-уведомления</span><span class="count"><span class="badge" id="nt-state">—</span></span></h2>
-          <p class="hint" data-i18n="svc.nt.hint">Бот сообщает о переключениях канала, смене выходного IP, мёртвом пуле и обновлениях. Токен хранится в шифрованных настройках и не попадает в журнал.</p>
-          <div class="widget-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
-            <label class="chk"><input type="checkbox" id="svc-nt-on"> <span data-i18n="svc.nt.enable">Включить уведомления</span></label>
-            <div class="cmd-row">
-              <input type="password" id="svc-nt-token" data-i18n-placeholder="svc.nt.token-ph" placeholder="Токен бота (BotFather)" autocomplete="off" style="flex:1;min-width:180px">
-              <input type="text" id="svc-nt-chat" data-i18n-placeholder="svc.nt.chat-ph" placeholder="chat_id" autocomplete="off" style="width:140px">
-            </div>
-            <div class="cmd-row">
-              <button class="btn small" data-act="svc-notify-save" data-i18n="btn.save">Сохранить</button>
-              <button class="btn small" data-act="svc-notify-test" data-i18n="svc.nt.test">Отправить тест</button>
-            </div>
-          </div>
-          <div class="logbox tall" id="svc-nt-log" style="margin-top:10px"><span data-i18n="svc.nt.empty">сообщений пока нет</span></div>
-        </div>
-
-        <!-- A-122 «Кот-диспетчер»: экспорт клиентских конфигов -->
-        <div class="card">
-          <h2><span class="ic">📤</span><span data-i18n="svc.exp.head">Экспорт клиентского конфига</span></h2>
-          <p class="hint" data-i18n="svc.exp.hint">Готовый профиль для подключения к этому серверу: v2rayN (ссылка), sing-box (JSON), Clash.Meta (YAML). Нужен включённый внешний VLESS.</p>
-          <div class="cmd-row" style="margin-top:0">
-            <select id="svc-export-format">
-              <option value="v2rayn">v2rayN (ссылка)</option>
-              <option value="singbox">sing-box (JSON)</option>
-              <option value="clash">Clash.Meta (YAML)</option>
-            </select>
-            <button class="btn primary" data-act="svc-export">📤 <span data-i18n="svc.exp.build">Собрать</span></button>
-            <button class="btn small" data-act="svc-export-copy">📋 <span data-i18n="svc.exp.copy">Копировать</span></button>
-          </div>
-          <div class="qr-box" id="svc-export-qr" style="margin-top:10px"></div>
-          <div class="logbox tall" id="svc-export-out" style="margin-top:10px"><span data-i18n="svc.exp.empty">профиль ещё не собран</span></div>
-        </div>
-
-        <!-- A-123 «Кот-диспетчер»: плановый бэкап -->
-        <div class="card">
-          <h2><span class="ic">⏰</span><span data-i18n="svc.ab.head">Плановый бэкап</span><span class="count"><span class="badge" id="ab-state">—</span></span></h2>
-          <p class="hint" data-i18n="svc.ab.hint">Архив по расписанию тем же шифрованным ZIP. Храним N последних копий, старые удаляются. Пароль расписания хранится в настройках панели.</p>
-          <div class="widget-body" style="display:flex;flex-direction:column;gap:10px;font-size:13px">
-            <label class="chk"><input type="checkbox" id="svc-ab-on"> <span data-i18n="svc.ab.enable">Включить расписание</span></label>
-            <div class="cmd-row">
-              <select id="svc-ab-interval">
-                <option value="6">6 ч</option>
-                <option value="12">12 ч</option>
-                <option value="24">24 ч</option>
-                <option value="48">2 дня</option>
-                <option value="168">7 дней</option>
-              </select>
-              <select id="svc-ab-keep">
-                <option value="3">хранить 3</option>
-                <option value="7">хранить 7</option>
-                <option value="14">хранить 14</option>
-                <option value="30">хранить 30</option>
-              </select>
-              <button class="btn small" data-act="svc-abackup-save" data-i18n="btn.save">Сохранить</button>
-              <button class="btn small" data-act="svc-abackup-run" data-i18n="svc.ab.run">Сделать сейчас</button>
-            </div>
-            <div class="cmd-row">
-              <input type="password" id="svc-ab-pass" data-i18n-placeholder="svc.ab.pass-ph" placeholder="Пароль расписания (минимум 8 символов)" autocomplete="off" style="flex:1;min-width:200px">
-            </div>
-            <div class="hint" style="margin:0"><span data-i18n="svc.auto.next">Следующий запуск:</span> <b class="mono" id="ab-next">—</b></div>
-            <div class="cmd-row">
-              <select id="svc-ab-file"></select>
-              <button class="btn small" data-act="svc-abackup-download">⬇ <span data-i18n="svc.ab.download">Скачать</span></button>
-            </div>
-          </div>
-          <div class="logbox tall" id="svc-ab-log" style="margin-top:10px"><span data-i18n="svc.ab.empty">событий пока нет</span></div>
-        </div>
-      </section>
-
+<nav class="topnav">
+  <div class="brand">
+    <div class="brand-sticker">🐱</div>
+    <div>
+      <div class="brand-name">Aurora</div>
+      <div class="brand-ver">v2.0.0 · Кот-хозяин</div>
     </div>
   </div>
-</div>
+  <div class="groups">
+    <button class="group-tab active" data-g="home">🏠 Прокси</button>
+    <button class="group-tab" data-g="mesh">🕸 Меш</button>
+    <button class="group-tab" data-g="updates">🔄 Обновления</button>
+    <button class="group-tab" data-g="settings">⚙ Настройки</button>
+  </div>
+<select id="lang-sel" class="btn sm" data-act="lang" aria-label="Language" style="cursor:pointer;min-width:104px">
+      <option value="ru">Русский</option><option value="en">English</option>
+      <option value="es">Español</option><option value="de">Deutsch</option>
+      <option value="fr">Français</option><option value="tr">Türkçe</option>
+      <option value="pt">Português</option><option value="zh">中文</option>
+      <option value="ar">العربية</option><option value="hi">हिन्दी</option>
+    </select>
+  <div class="status-pills">
+    <span class="sp"><span class="dot on"></span>VPN</span>
+    <span class="sp"><span class="dot mesh"></span>Mesh · 4</span>
+    <span class="sp mono" style="font-size:11.5px">203.0.113.42</span>
+    <span class="sp version">v2.0.0</span>
+  </div>
+</nav>
 
-<div id="toast"></div>
+<div class="subnav" id="subnav"></div>
 
-<div id="setup-screen" style="display:none">
-  <div class="setup-mask">
-    <div class="setup-card">
-      <div class="setup-head">
-        <span class="ic">⚙️</span>
-        <b>Первый запуск Aurora</b>
-        <span class="badge mono" id="setup-progress">1/7</span>
+<div class="content" id="content">
+
+  <section class="tab active" id="t-dashboard">
+    <div class="quick-actions" style="margin-bottom:16px">
+        <button class="btn sm" data-act="nav" data-tab="update">→ Обновление</button>
+        <button class="btn sm" data-act="nav" data-tab="mesh-topo">→ Топология</button>
+        <button class="btn sm" data-act="nav" data-tab="mesh-routes">→ Маршруты</button>
+        <button class="btn sm" data-act="nav" data-tab="keys">→ Ключи</button>
+        <button class="btn sm" data-act="nav" data-tab="logs">→ Логи</button>
+        <button class="btn sm" data-act="nav" data-tab="rusegment">→ Ру-сегмент</button>
+    </div>
+    <div class="page-head">
+      <div><h1>Обзор</h1><p class="sub">Всё локально · без внешних серверов</p></div>
+      <div class="actions"><button class="btn" data-act="toast" data-msg="Состояние обновлено 🐾">🔄 Обновить</button>
+          <button data-t="warp" class="btn sm">🌀 WARP</button></div>
+    </div>
+    <div class="hero">
+      <div class="hero-inner">
+        <div class="hero-eyebrow">Статус прокси</div>
+        <div class="hero-title"><span class="check">✓</span>Подключён</div>
+        <div class="hero-sub">Маршрут · <code>VLESS → warp-auto</code></div>
+        <div class="hero-stats">
+          <div><div class="hero-stat-label">Выходной IP</div><div class="hero-stat-value">203.0.113.42</div></div>
+          <div><div class="hero-stat-label">Активный ключ</div><div class="hero-stat-value">nl-ams-04</div></div>
+          <div><div class="hero-stat-label">Пинг</div><div class="hero-stat-value">42 ms</div></div>
+        </div>
       </div>
-      <div class="setup-body">
-        <section class="setup-step" data-setup-step="0">
-          <h3>Язык и оформление</h3>
-          <p class="hint">Настройте интерфейс первого запуска.</p>
-          <label class="setup-field"><span>Язык</span><select id="setup-lang"><option value="ru">Русский</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="tr">Türkçe</option><option value="pt">Português</option><option value="zh">中文</option><option value="ar">العربية</option><option value="hi">हिन्दी</option></select></label>
-          <label class="setup-field"><span>Тема</span><select id="setup-theme"><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
-        </section>
-        <section class="setup-step" data-setup-step="1" style="display:none">
-          <h3>Имя сервера</h3>
-          <p class="hint">Как Aurora будет называться в панели и mesh-конфигурации.</p>
-          <label class="setup-field"><span>Название</span><input id="setup-name" type="text" maxlength="80" autocomplete="off" placeholder="Мой прокси"></label>
-        </section>
-        <section class="setup-step" data-setup-step="2" style="display:none">
-          <h3>Пароль администратора</h3>
-          <p class="hint">12–256 символов. Используется для Bearer-доступа к панели.</p>
-          <label class="setup-field"><span>Пароль</span><input id="setup-password" type="password" maxlength="256" autocomplete="new-password"></label>
-          <label class="setup-field"><span>Повторите пароль</span><input id="setup-password2" type="password" maxlength="256" autocomplete="new-password"></label>
-          <label class="setup-field"><span>Токен настройки</span><input id="setup-token" type="password" maxlength="256" autocomplete="off" placeholder="если задан AURORA_SETUP_TOKEN"></label>
-        </section>
-        <section class="setup-step" data-setup-step="3" style="display:none">
-          <h3>Двухфакторный PIN</h3>
-          <p class="hint">Ровно 6 цифр. PIN потребуется для изменений после первого запуска.</p>
-          <label class="setup-field"><span>PIN</span><input id="setup-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
-          <label class="setup-field"><span>Повторите PIN</span><input id="setup-pin2" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>
-        </section>
-        <section class="setup-step" data-setup-step="4" style="display:none">
-          <h3>Доступ и защита</h3>
-          <p class="hint">Параметры применяются к этой public-сборке; меш работает локально.</p>
-          <label class="setup-check"><input id="setup-lan" type="checkbox" checked><span>Разрешить доступ из LAN</span></label>
-          <label class="setup-check"><input id="setup-scanners" type="checkbox" checked><span>Блокировать шаблоны сканеров</span></label>
-          <label class="setup-check"><input id="setup-rate" type="checkbox" checked><span>Ограничить частоту запросов</span></label>
-        </section>
-                <section class="setup-step" data-setup-step="5" style="display:none">
-          <h3>Порты</h3>
-          <p class="hint">Укажите порты public-сборки. Они сохранятся и применятся после перезапуска службы.</p>
-          <fieldset class="setup-ports">
-            <legend>Сетевые порты</legend>
-            <div class="setup-ports-grid">
-              <label class="setup-field"><span>Панель</span><input id="setup-ui-port" type="number" min="1" max="65535" inputmode="numeric"></label>
-              <label class="setup-field"><span>Xray (mixed)</span><input id="setup-xray-port" type="number" min="1" max="65535" inputmode="numeric"></label>
-              <label class="setup-field"><span>Xray API</span><input id="setup-xray-api-port" type="number" min="1" max="65535" inputmode="numeric"></label>
-              <label class="setup-field"><span>TG-WS</span><input id="setup-tgws-port" type="number" min="1" max="65535" inputmode="numeric"></label>
-            </div>
-            <p class="hint">Для Docker и внешнего reverse proxy проброс портов обновите отдельно.</p>
-          </fieldset>
-        </section>
-<section class="setup-step" data-setup-step="6" style="display:none">
-          <h3>Резервный канал (WARP)</h3>
-          <p class="hint">Cloudflare WARP — резерв на случай пустого пула ключей. В части сетей работает только MASQUE, поэтому выберите транспорт и проверьте его.</p>
-          <label class="setup-check"><input id="setup-warp-off" type="radio" name="setup-warp" value="off" checked><span>Не использовать</span></label>
-          <label class="setup-check"><input id="setup-warp-wg" type="radio" name="setup-warp" value="wireguard"><span>WireGuard (xray)</span></label>
-          <label class="setup-check"><input id="setup-warp-msq" type="radio" name="setup-warp" value="masque"><span>MASQUE (mihomo)</span></label>
-          <div class="setup-warp-test">
-            <button class="btn small" id="setup-warp-test" type="button">Проверить выбранный</button>
-            <span class="badge mono" id="setup-warp-result">—</span>
-          </div>
-          <p class="hint" id="setup-warp-note">Проверка поднимает туннель и показывает выходной IP. Если активный конфиг мёртв — мастер сам переберёт остальные.</p>
-        </section>
-        <div id="setup-error" class="setup-error" style="display:none"></div>
+      <div class="hero-sticker">🐱</div>
+      <div class="hero-switch on" aria-label="VPN"></div>
+    </div>
+    <div class="bento">
+      <div class="card"><div class="stat-label">Ключи</div><div class="stat-value grad">12</div><div class="stat-sub">3 активны</div></div>
+      <div class="card"><div class="stat-label">Узлы меша</div><div class="stat-value">4</div><div class="stat-sub">все онлайн</div></div>
+      <div class="card"><div class="stat-label">VLESS Reality</div><div class="stat-value mono">:8443</div><div class="stat-sub">enabled</div></div>
+      <div class="card"><div class="stat-label">TG-WS</div><div class="stat-value mono">:443</div><div class="stat-sub">running</div></div>
+      <div class="card span-2">
+        <div class="stat-label" style="margin-bottom:14px">Быстрые действия</div>
+        <div class="quick-actions">
+          <button class="btn" data-act="svc-diag-run">🧪 Диагностика</button>
+          <button class="btn" data-act="svc-abackup-run">💾 Бэкап</button>
+        </div>
       </div>
-      <div class="setup-foot">
-        <button class="btn ghost" id="setup-back" type="button">Назад</button>
-        <button class="btn primary" id="setup-next" type="button">Далее</button>
-        <button class="btn primary" id="setup-finish" type="button" style="display:none">Завершить настройку</button>
+      <div class="card span-2">
+        <div class="stat-label" style="margin-bottom:8px">Последние события</div>
+        <ul class="activity">
+          <li><span class="ev-dot ok"></span>Ключ <code>nl-ams-04</code> активирован<span class="ev-time">2 мин</span></li>
+          <li><span class="ev-dot ok"></span>Mesh: <code>home-pi</code> онлайн<span class="ev-time">5 мин</span></li>
+          <li><span class="ev-dot warn"></span>WARP: пинг выше 200 мс<span class="ev-time">12 мин</span></li>
+        </ul>
       </div>
     </div>
-  </div>
+  </section>
+
+  <section class="tab" id="t-keys">
+    <div class="page-head">
+      <div><h1>Ключи</h1><p class="sub">Пул прокси-ключей · 12 записей</p></div>
+      <div class="actions">
+        <button class="btn" data-act="key-add">➕ Добавить</button>
+        <button class="btn" data-act="key-clean">🧹 Очистить мёртвые</button>
+        <button class="btn sm" data-act="cx-toggle">🔗 Ссылки</button>
+        <button class="btn sm" data-act="cx-copy">📋 Копировать</button>
+        <button class="btn primary" data-act="toast" data-msg="Готово 🐾">🔄 Проверить все</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Tag</th><th>Host</th><th>Статус</th><th>Ping</th><th>Egress</th><th>Сайты</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><code>nl-ams-04</code> <span class="badge ok">активен</span></td><td class="mono">ams.example.net:443</td><td><span class="badge ok">ok</span></td><td class="mono">42 ms</td><td class="mono">203.0.113.42</td><td>14 / 14</td><td></td></tr>
+          <tr><td><code>de-fra-02</code></td><td class="mono">fra.example.net:443</td><td><span class="badge ok">ok</span></td><td class="mono">58 ms</td><td class="mono">203.0.113.58</td><td>14 / 14</td><td></td></tr>
+          <tr><td><code>fr-par-01</code></td><td class="mono">par.example.net:443</td><td><span class="badge warn">медленный</span></td><td class="mono">212 ms</td><td class="mono">203.0.113.71</td><td>13 / 14</td><td></td></tr>
+          <tr><td><code>us-nyc-03</code></td><td class="mono">nyc.example.net:443</td><td><span class="badge err">dead</span></td><td class="mono">—</td><td class="mono">—</td><td>0 / 14</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
+          <tr><td><code>tr-ist-01</code></td><td class="mono">ist.example.net:443</td><td><span class="badge ok">ok</span></td><td class="mono">96 ms</td><td class="mono">203.0.113.96</td><td>14 / 14</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tab" id="t-warp">
+    <div class="page-head">
+      <div><h1 data-i18n="warp.head">WARP</h1><p class="sub">Резервный канал · конфиги и режим</p></div>
+      <div class="actions"><input type="file" id="warp-file" accept=".json,.yaml,.yml" hidden>
+        <button class="btn primary" data-act="warp-upload">⬆️ Загрузить конфиг</button>
+        <button class="btn" data-act="warp-clear">🧹 Очистить</button></div>
+    </div>
+    <div id="warp-box">
+    <div class="bento" style="margin-bottom:16px">
+      <div class="card span-2">
+        <div class="stat-label">Режим</div>
+        <div class="stat-value" style="font-size:26px">auto</div>
+        <div style="margin-top:14px"><div class="seg" data-act="warp-mode"><button>off</button><button class="active">auto</button><button>on</button></div></div>
+      </div>
+      <div class="card"><div class="stat-label">Конфигов</div><div class="stat-value grad">3</div><div class="stat-sub">2 живых · 1 мёртвый</div></div>
+      <div class="card"><div class="stat-label">Последняя проба</div><div class="stat-value mono">58 ms</div><div class="stat-sub">успешно · 1 мин назад</div></div>
+    </div>
+    <div id="warp-configs" class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Файл</th><th>Endpoint</th><th>Egress</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><code>warp-ams.json</code></td><td class="mono">engage.cloudflareclient.com:2408</td><td class="mono">104.28.x.x</td><td><span class="badge ok">ok</span></td><td><button class="btn sm" data-act="warp-use">Использовать</button></td></tr>
+          <tr><td><code>warp-fra.json</code></td><td class="mono">engage.cloudflareclient.com:2408</td><td class="mono">104.28.x.x</td><td><span class="badge ok">ok</span></td><td><button class="btn sm" data-act="warp-use">Использовать</button></td></tr>
+          <tr><td><code>warp-old.json</code></td><td class="mono">—</td><td class="mono">—</td><td><span class="badge err">dead</span></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-masque">
+    <div class="page-head">
+      <div><h1>MASQUE</h1><p class="sub">HTTP/3-туннель · mihomo</p></div>
+      <div class="actions">
+        <button class="btn" data-act="masque-create">➕ Создать</button>
+        <button class="btn" data-act="masque-fetch">⬇️ Fetch</button>
+        <button class="btn primary" data-act="masque-apply">▶ Применить</button>
+        <button class="btn" data-act="masque-upload">⬆️ Загрузить</button>
+        <button class="btn" data-act="masque-toggle">⏻ Вкл/выкл</button>
+        <button class="btn sm" data-act="masque-clear">Очистить</button>
+      </div>
+    </div>
+    <div class="bento" style="margin-bottom:16px">
+      <div class="card span-2"><div class="stat-label">mihomo</div><div class="stat-value" style="color:var(--success);font-size:26px">running</div><div class="stat-sub">uptime 6d 4h</div></div>
+      <div class="card"><div class="stat-label">Endpoint</div><div class="stat-value mono" style="font-size:17px">cloudflare:443</div><div class="stat-sub">MASQUE / HTTP3</div></div>
+      <div class="card"><div class="stat-label">Egress</div><div class="stat-value mono" style="font-size:17px">198.51.100.7</div><div class="stat-sub">проверено 30 с назад</div></div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Имя</th><th>Endpoint</th><th>Статус</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><code>masque-cf.json</code></td><td class="mono">cloudflare:443</td><td><span class="badge ok">активен</span></td><td></td></tr>
+          <tr><td><code>masque-gcore.json</code></td><td class="mono">gcore:443</td><td><span class="badge info">готов</span></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tab" id="t-devices">
+    <div class="page-head"><div><h1>Устройства</h1><p class="sub">Клиенты в вашей сети · локальный меш</p></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="device"><div class="device-icon">💻</div><div style="flex:1"><div class="device-name">MacBook Pro · этот</div><div class="device-meta">10.42.0.1 · WebSocket</div></div><span class="badge ok">online</span></div>
+      <div class="device"><div class="device-icon">📱</div><div style="flex:1"><div class="device-name">iPhone 15</div><div class="device-meta">10.42.0.12 · TG-WS</div></div><span class="badge ok">online</span></div>
+      <div class="device"><div class="device-icon">🖥️</div><div style="flex:1"><div class="device-name">home-pi</div><div class="device-meta">10.42.0.20 · меш-узел</div></div><span class="badge ok">online</span></div>
+      <div class="device"><div class="device-icon">📺</div><div style="flex:1"><div class="device-name">TV Box</div><div class="device-meta">10.42.0.31 · VLESS</div></div><span class="badge warn">idle</span></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-connect">
+    <div class="page-head"><div><h1>Внешний доступ</h1><p class="sub">VLESS Reality :8443 · QR и ссылка</p></div></div>
+    <div class="bento">
+      <div class="card span-3">
+        <div class="stat-label" style="margin-bottom:16px">Параметры</div>
+        <div class="form-grid">
+          <div class="field"><label>Порт</label><input value="8443" readonly></div>
+          <div class="field"><label>Статус</label><input value="enabled · configured" readonly></div>
+          <div class="field" style="grid-column:span 2"><label>UUID</label><input class="mono" value="8f3b…-reality-uuid" readonly></div>
+        </div>
+        <div style="margin-top:20px;display:flex;gap:8px">
+          <button class="btn" data-act="tg-copy">📋 Копировать ссылку</button>
+          <button class="btn" data-act="svc-export">⬇️ Экспорт клиента</button>
+        </div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">
+        <div class="qr"><svg viewBox="0 0 100 100" width="146" height="146"><g fill="#0e0e11"><rect x="4" y="4" width="24" height="24"/><rect x="8" y="8" width="16" height="16" fill="#fff"/><rect x="12" y="12" width="8" height="8"/><rect x="72" y="4" width="24" height="24"/><rect x="76" y="8" width="16" height="16" fill="#fff"/><rect x="80" y="12" width="8" height="8"/><rect x="4" y="72" width="24" height="24"/><rect x="8" y="76" width="16" height="16" fill="#fff"/><rect x="12" y="80" width="8" height="8"/><rect x="32" y="4" width="6" height="6"/><rect x="44" y="4" width="6" height="6"/><rect x="56" y="4" width="6" height="6"/><rect x="32" y="16" width="6" height="6"/><rect x="50" y="16" width="6" height="6"/><rect x="38" y="22" width="6" height="6"/><rect x="62" y="22" width="6" height="6"/><rect x="32" y="32" width="6" height="6"/><rect x="44" y="32" width="6" height="6"/><rect x="56" y="32" width="6" height="6"/><rect x="68" y="32" width="6" height="6"/><rect x="38" y="38" width="6" height="6"/><rect x="50" y="38" width="6" height="6"/><rect x="32" y="44" width="6" height="6"/><rect x="56" y="44" width="6" height="6"/><rect x="38" y="50" width="6" height="6"/><rect x="50" y="50" width="6" height="6"/><rect x="62" y="50" width="6" height="6"/><rect x="32" y="56" width="6" height="6"/><rect x="44" y="56" width="6" height="6"/><rect x="68" y="56" width="6" height="6"/><rect x="38" y="62" width="6" height="6"/><rect x="50" y="62" width="6" height="6"/><rect x="32" y="68" width="6" height="6"/><rect x="56" y="68" width="6" height="6"/><rect x="38" y="74" width="6" height="6"/><rect x="50" y="74" width="6" height="6"/><rect x="62" y="74" width="6" height="6"/><rect x="32" y="80" width="6" height="6"/><rect x="44" y="80" width="6" height="6"/><rect x="56" y="80" width="6" height="6"/><rect x="68" y="80" width="6" height="6"/><rect x="74" y="44" width="6" height="6"/><rect x="86" y="44" width="6" height="6"/><rect x="80" y="50" width="6" height="6"/><rect x="92" y="50" width="6" height="6"/><rect x="74" y="56" width="6" height="6"/><rect x="86" y="56" width="6" height="6"/><rect x="80" y="62" width="6" height="6"/><rect x="92" y="62" width="6" height="6"/></g></svg></div>
+        <div class="stat-sub">Отсканируйте для подключения</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-rusegment">
+    <div class="page-head">
+      <div><h1>Ру-сегмент</h1><p class="sub">🇷🇺 Регионы и свои домены</p></div>
+      <div class="actions">
+        <button class="btn" data-act="ru-check">🧪 Проверить</button>
+        <button class="btn sm" data-act="ru-toggle-fail">Неудачные</button>
+        <button class="btn primary" data-act="regions-save">💾 Сохранить</button>
+      </div>
+    </div>
+    <div class="bento">
+      <div class="card span-2">
+        <div class="stat-label" style="margin-bottom:14px">Выбранные регионы</div>
+        <div style="display:flex;flex-direction:column;gap:0">
+          <label style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--surface-3);font-size:14px;cursor:pointer"><input type="checkbox" checked> Москва</label>
+          <label style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--surface-3);font-size:14px;cursor:pointer"><input type="checkbox" checked> Санкт-Петербург</label>
+          <label style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--surface-3);font-size:14px;cursor:pointer"><input type="checkbox"> Новосибирск</label>
+          <label style="display:flex;align-items:center;gap:12px;padding:12px 0;font-size:14px;cursor:pointer"><input type="checkbox"> Екатеринбург</label>
+        </div>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label" style="margin-bottom:14px">Свои домены</div>
+        <div class="field"><label>По одному на строку</label>
+          <textarea rows="8" class="mono">gosuslugi.ru
+mos.ru
+yandex.ru</textarea></div>
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <span class="badge ok">проверено</span><span class="badge info">3 домена</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-tgws">
+    <div class="page-head">
+      <div><h1>TG-WS</h1><p class="sub">Telegram WebSocket-прокси :443</p></div>
+      <div class="actions">
+        <button class="btn" data-act="tgws-restart">🔁 Перезапустить</button>
+        <button class="btn primary" data-act="tg-toggle">▶ Включить</button>
+      </div>
+    </div>
+    <div class="bento" style="margin-bottom:16px">
+      <div class="card"><div class="stat-label">Статус</div><div class="stat-value" style="color:var(--success);font-size:26px">running</div><div class="stat-sub">порт 443</div></div>
+      <div class="card"><div class="stat-label">Secret</div><div class="stat-value mono" style="font-size:17px">••••••••</div><div class="stat-sub">скрыт</div></div>
+      <div class="card"><div class="stat-label">Подключений</div><div class="stat-value">3</div><div class="stat-sub">за последний час</div></div>
+      <div class="card"><div class="stat-label">Порт</div><div class="stat-value mono" style="font-size:17px">:443</div><div class="stat-sub">TLS · WS</div></div>
+    </div>
+    <div class="card">
+      <div class="stat-label" style="margin-bottom:14px">Ссылка для Telegram</div>
+      <div class="mono" style="background:var(--surface-2);padding:16px;border:1px solid var(--line-2);border-radius:12px;font-size:13px;word-break:break-all;color:var(--ink)">tg://proxy?server=203.0.113.42&port=443&secret=dd8f3a…</div>
+      <div style="margin-top:16px"><button class="btn" data-act="tg-copy">📋 Копировать</button></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-mesh-join">
+    <div class="page-head">
+      <div><h1>Подключение</h1><p class="sub">Локальный меш · без мастера</p></div>
+      <div class="actions">
+        <button class="btn" data-act="mesh-refresh">🔄 Обновить</button>
+        <button class="btn" data-act="mesh-join">🔗 Вступить</button>
+        <button class="btn sm" data-act="mesh-leave">Выйти</button>
+        <button class="btn primary" data-act="mesh-regen">➕ Создать invite</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="stat-label" style="margin-bottom:14px">Invite-код</div>
+      <div class="mono" style="background:var(--surface-2);padding:16px;border:1px solid var(--line-2);border-radius:12px;font-size:13px;word-break:break-all;color:var(--ink)">aurora://mesh/eyJ2IjoyLCJpZCI6ImhvbWUtcGkiLCJhZGRyIjoiMTAuNDIuMC4yMCJ9</div>
+      <div style="margin-top:16px;display:flex;gap:8px">
+        <button class="btn" data-act="invite-copy">📋 Копировать</button>
+        <button class="btn" data-act="mesh-regen">🔄 Перегенерировать</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Имя</th><th>Адрес</th><th>Роль</th><th>Ping</th><th>Статус</th></tr></thead>
+        <tbody>
+          <tr><td>MacBook Pro</td><td class="mono">10.42.0.1</td><td>этот узел</td><td class="mono">—</td><td><span class="badge ok">online</span></td></tr>
+          <tr><td>home-pi</td><td class="mono">10.42.0.20</td><td>relay</td><td class="mono">3 ms</td><td><span class="badge ok">online</span></td></tr>
+          <tr><td>nas-lan</td><td class="mono">10.42.0.30</td><td>leaf</td><td class="mono">6 ms</td><td><span class="badge ok">online</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tab" id="t-mesh-topo">
+    <div class="page-head"><div><h1>Топология</h1><p class="sub">Карта узлов и связей</p></div></div>
+    <div class="card" style="padding:8px">
+      <svg viewBox="0 0 700 380" width="100%" height="380" style="display:block">
+        <defs><linearGradient id="gNode" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="50%" stop-color="#a855f7"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs>
+        <line x1="350" y1="190" x2="140" y2="100" stroke="#e4e4e9" stroke-width="2"/>
+        <line x1="350" y1="190" x2="560" y2="100" stroke="#e4e4e9" stroke-width="2"/>
+        <line x1="350" y1="190" x2="140" y2="290" stroke="#e4e4e9" stroke-width="2"/>
+        <line x1="350" y1="190" x2="560" y2="290" stroke="#e4e4e9" stroke-width="2" stroke-dasharray="4 4"/>
+        <line x1="140" y1="100" x2="560" y2="100" stroke="#f0f0f4" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <circle cx="350" cy="190" r="36" fill="url(#gNode)"/>
+        <text x="350" y="196" text-anchor="middle" fill="#fff" font-size="11" font-family="ui-monospace,monospace" font-weight="700">THIS</text>
+        <circle cx="140" cy="100" r="28" fill="#fff" stroke="#0e0e11" stroke-width="1.5"/>
+        <text x="140" y="105" text-anchor="middle" fill="#0e0e11" font-size="11" font-family="ui-monospace,monospace" font-weight="600">pi</text>
+        <circle cx="560" cy="100" r="28" fill="#fff" stroke="#0e0e11" stroke-width="1.5"/>
+        <text x="560" y="105" text-anchor="middle" fill="#0e0e11" font-size="11" font-family="ui-monospace,monospace" font-weight="600">nas</text>
+        <circle cx="140" cy="290" r="28" fill="#fff" stroke="#0e0e11" stroke-width="1.5"/>
+        <text x="140" y="295" text-anchor="middle" fill="#0e0e11" font-size="11" font-family="ui-monospace,monospace" font-weight="600">tv</text>
+        <circle cx="560" cy="290" r="28" fill="#fff" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="560" y="295" text-anchor="middle" fill="#0e0e11" font-size="11" font-family="ui-monospace,monospace" font-weight="600">idle</text>
+      </svg>
+    </div>
+    <div style="display:flex;gap:20px;margin-top:16px;font-size:13px;color:var(--ink-2)">
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);margin-right:6px;box-shadow:0 0 0 3px rgba(16,185,129,.15)"></span>online · 4</span>
+      <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);margin-right:6px;box-shadow:0 0 0 3px rgba(245,158,11,.15)"></span>idle · 1</span>
+    </div>
+  </section>
+
+  <section class="tab" id="t-mesh-routes">
+    <div class="page-head">
+      <div><h1>Маршруты</h1><p class="sub">Правила применяются всегда · без gating</p></div>
+      <div class="actions"><button class="btn primary" data-act="toast">💾 Сохранить</button></div>
+    </div>
+    <div class="table-wrap" style="margin-bottom:16px">
+      <table class="table">
+        <thead><tr><th>Назначение</th><th>Через</th><th>Приоритет</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><code>*.local</code></td><td>direct</td><td class="mono">10</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
+          <tr><td><code>10.42.0.0/24</code></td><td>mesh</td><td class="mono">20</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
+          <tr><td><code>*.ru</code></td><td>warp</td><td class="mono">30</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="stat-label" style="margin-bottom:14px">Добавить правило</div>
+      <div class="form-grid">
+        <div class="field"><label>Назначение</label><input placeholder="example.com или 0.0.0.0/0"></div>
+        <div class="field"><label>Через</label><select><option>direct</option><option>mesh</option><option>warp</option><option>vless</option></select></div>
+      </div>
+      <div style="margin-top:18px"><button class="btn primary" data-act="toast">➕ Добавить</button></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-update">
+    <div class="page-head"><div><h1>Обновление</h1><p class="sub">Подпись · sha256 · backup → replace → restart</p></div></div>
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">
+        <div><div class="stat-label">Текущая</div><div class="stat-value mono" style="font-size:36px">2.0.0</div></div>
+        <div style="font-size:36px;color:var(--ink-4);font-weight:300">→</div>
+        <div><div class="stat-label">Последняя</div><div class="stat-value mono" style="font-size:36px">2.0.0</div></div>
+        <div style="margin-left:auto"><span class="badge grad" style="padding:6px 14px;font-size:13px">актуально</span></div>
+      </div>
+      <div class="progress" style="margin-top:22px"><div style="width:100%"></div></div>
+      <div style="display:flex;gap:8px;margin-top:18px">
+        <button class="btn" data-act="update-check">🔍 Проверить</button>
+        <button class="btn primary" data-act="update-start">⬇️ Скачать и установить</button>
+        <button class="btn sm" data-act="update-save">💾 Настройки</button>
+      </div>
+    </div>
+    <div class="bento">
+      <div class="card span-2"><div class="stat-label">Fingerprint</div><div class="mono" style="font-size:13px;word-break:break-all;margin-top:6px">SHA256: 8f3b2a…9d4e1c</div></div>
+      <div class="card span-2"><div class="stat-label">Статус проверки</div><div style="font-size:20px;font-weight:600;color:var(--success);margin-top:6px">подпись валидна ✓</div><div class="stat-sub">проверено 12 с назад</div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-versions">
+    <div class="page-head"><div><h1>Версии</h1><p class="sub">История из config.VERSION_HISTORY</p></div></div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-date">2025-01-15</div>
+        <div class="tl-content">
+          <h3>2.0.0 <span class="badge grad">текущая</span></h3>
+          <div class="tl-name">Кот-хозяин</div>
+          <ul><li>Все возможности доступны сразу</li><li>Меш работает локально, без мастера</li><li>WARP / MASQUE без квот</li></ul>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2024-12-02</div>
+        <div class="tl-content"><h3>1.9.7</h3><ul><li>Стабилизация TG-WS</li><li>Фиксы mihomo</li></ul></div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-date">2024-10-11</div>
+        <div class="tl-content"><h3>1.9.0</h3><ul><li>Первичная поддержка MASQUE</li><li>10 языков</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-service">
+    <div class="page-head"><div><h1>Сервис</h1><p class="sub">Диагностика, скорость, бэкапы, экспорт</p></div></div>
+    <div class="bento">
+      <div class="card span-2">
+        <div class="stat-label">Диагностика</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn" data-act="svc-diag-run">🧪 Запустить</button>
+          <button class="btn" data-act="svc-speed-run">📊 Скорость</button>
+        </div>
+        <div class="stat-sub" style="margin-top:16px">Последний запуск: 2 мин назад · ok</div>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">Автопроверка ключей</div>
+        <div style="display:flex;align-items:center;gap:12px;margin:14px 0"><div class="switch on"></div><span style="font-size:14px">каждые 30 мин</span></div>
+        <button class="btn sm" data-act="svc-auto-save">💾 Сохранить</button>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">Failover</div>
+        <div style="display:flex;align-items:center;gap:12px;margin:14px 0"><div class="switch on"></div><span style="font-size:14px">включён</span></div>
+        <button class="btn sm" data-act="svc-failover-run">▶ Запустить</button>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">TG-уведомления</div>
+        <div style="display:flex;align-items:center;gap:12px;margin:14px 0"><div class="switch"></div><span style="font-size:14px">выключены</span></div>
+        <button class="btn sm" data-act="svc-notify-test">📨 Тест</button>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">Плановый бэкап</div>
+        <div style="display:flex;align-items:center;gap:12px;margin:14px 0"><div class="switch on"></div><span style="font-size:14px">ежедневно</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" data-act="svc-abackup-save">💾 Сохранить</button>
+          <button class="btn sm" data-act="svc-abackup-download">⬇️ Скачать</button>
+        </div>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">Экспорт / Импорт</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+          <button class="btn sm" data-act="svc-backup-export">📤 Экспорт</button>
+          <button class="btn sm" data-act="svc-backup-import">📥 Импорт</button>
+          <button class="btn sm" data-act="svc-backup-pick">📁 Выбрать</button>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px"><div class="stat-label">Дополнительные приборы</div>
+      <div class="quick-actions" style="margin-top:12px">
+        <button class="btn sm" data-act="svc-auto-run">▶ Проверить ключи</button>
+        <button class="btn sm" data-act="svc-failover-save">💾 Диспетчер</button>
+        <button class="btn sm" data-act="svc-notify-save">💾 Уведомления</button>
+        <button class="btn sm" data-act="svc-export-copy">📋 Копировать профиль</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-settings">
+    <div class="page-head">
+      <div><h1>Сервер</h1><p class="sub">Имя, порты, LAN, 2FA, автообновление</p></div>
+      <div class="actions">
+        <button class="btn" data-act="toast">↺ Сброс</button>
+        <button class="btn primary" data-act="settings-save">💾 Сохранить</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="field"><label>Имя сервера</label><input value="aurora-home"></div>
+        <div class="field"><label>UI-порт</label><input value="8890"></div>
+        <div class="field"><label>Xray-порт</label><input value="1080"></div>
+        <div class="field"><label>VLESS-порт</label><input value="8443"></div>
+        <div class="field"><label>LAN-only</label><select><option>включено</option><option>выключено</option></select></div>
+        <div class="field"><label>Rate-limit</label><input value="120 req/min"></div>
+      </div>
+      <hr class="divider">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <label style="display:flex;align-items:center;gap:14px;font-size:14px;cursor:pointer"><div class="switch on"></div>Блокировать сканеры</label>
+        <label style="display:flex;align-items:center;gap:14px;font-size:14px;cursor:pointer"><div class="switch on"></div>2FA включена</label>
+        <label style="display:flex;align-items:center;gap:14px;font-size:14px;cursor:pointer"><div class="switch on"></div>Меш-сеть включена</label>
+        <label style="display:flex;align-items:center;gap:14px;font-size:14px;cursor:pointer"><div class="switch on"></div>Автообновление</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-security">
+    <div class="page-head"><div><h1>Безопасность</h1><p class="sub">Токен панели · пароль · PIN 2FA · VLESS-UUID</p></div></div>
+    <div class="bento">
+      <div class="card span-2">
+        <div class="stat-label">Токен панели</div>
+        <div class="mono" style="background:var(--surface-2);padding:14px;border:1px solid var(--line-2);border-radius:12px;font-size:13px;word-break:break-all;margin-top:8px">••••••••••••••••</div>
+        <div style="margin-top:14px"><button class="btn sm" data-act="sec-rotate">🔄 Ротировать</button></div>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">PIN 2FA</div>
+        <div class="mono" style="background:var(--surface-2);padding:14px;border:1px solid var(--line-2);border-radius:12px;font-size:13px;margin-top:8px">••••</div>
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="btn sm" data-act="sec-2fa-on">Включить</button>
+          <button class="btn sm danger" data-act="sec-2fa-off">Выключить</button>
+        </div>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">VLESS-UUID</div>
+        <div class="mono" style="background:var(--surface-2);padding:14px;border:1px solid var(--line-2);border-radius:12px;font-size:13px;word-break:break-all;margin-top:8px">8f3b…-reality-uuid</div>
+      </div>
+      <div class="card span-2">
+        <div class="stat-label">Сессия</div>
+        <div class="stat-sub" style="margin-top:8px">SID: <span class="mono">2f8a…</span> · ACCESS: <span class="mono">local</span> · trusted</div>
+        <div style="margin-top:14px;display:flex;gap:8px">
+          <button class="btn sm" data-act="sec-login">Войти</button>
+          <button class="btn sm danger" data-act="sec-logout">Выйти</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="t-logs">
+    <div class="page-head">
+      <div><h1>Логи</h1><p class="sub">Хвост aurora.log · фильтр и обновление</p></div>
+      <div class="actions">
+        <input class="btn" style="min-width:200px;cursor:text;background:var(--surface-2)" placeholder="🔍 Фильтр…">
+        <button class="btn primary" data-act="log-load">🔄 Обновить</button>
+      </div>
+    </div>
+    <div class="log"><span class="ts">12:04:21</span> <span class="lvl-info">INFO </span> <span class="ts">[vless]</span> Reality handshake ok
+<span class="ts">12:04:22</span> <span class="lvl-info">INFO </span> <span class="ts">[warp] </span> probe ams → 58 ms
+<span class="ts">12:04:25</span> <span class="lvl-warn">WARN </span> <span class="ts">[warp] </span> probe fra → 212 ms (slow)
+<span class="ts">12:04:30</span> <span class="lvl-info">INFO </span> <span class="ts">[mesh] </span> node home-pi online (3 ms)
+<span class="ts">12:04:31</span> <span class="lvl-info">INFO </span> <span class="ts">[tgws] </span> client connected (iPhone 15)
+<span class="ts">12:04:44</span> <span class="lvl-info">INFO </span> <span class="ts">[api]  </span> GET /api/state 200 (12 ms)
+<span class="ts">12:04:51</span> <span class="lvl-err">ERROR</span> <span class="ts">[keys] </span> us-nyc-03 dead: connection refused
+<span class="ts">12:05:02</span> <span class="lvl-info">INFO </span> <span class="ts">[mesh] </span> route *.ru → warp applied
+<span class="ts">12:05:11</span> <span class="lvl-info">INFO </span> <span class="ts">[svc]  </span> diag: ok</div>
+  </section>
+
 </div>
+
 
 <script src="/qr.js"></script>
-  <script src="/app.js"></script>
+<script src="/app.js"></script>
+
+<div id="setup-modal" hidden>
+  <div class="card" style="max-width:520px;margin:80px auto">
+    <div class="stat-label">Первый запуск</div>
+    <h1>Настройка Aurora</h1>
+    <div id="setup-progress">1/7</div>
+    <div id="setup-body"></div>
+    <div class="quick-actions" style="margin-top:18px">
+      <button class="btn" id="setup-prev">Назад</button>
+      <button class="btn primary" id="setup-next">Далее</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

@@ -925,6 +925,7 @@
     },
   
   };
+  /* ================= I18N / CORE ================= */
   function langNow() {
     var l = 'ru';
     try { l = localStorage.getItem(LS.lang) || 'ru'; } catch (e) { }
@@ -935,32 +936,32 @@
     if (dict && dict[k] !== undefined) return dict[k];
     return (I18N.ru[k] !== undefined) ? I18N.ru[k] : k;
   }
-  function applyLang() {
-    var l = langNow();
-    var el = $('lang-sel');
-    if (el) el.value = l;
-    document.documentElement.setAttribute('dir', (l === 'ar') ? 'rtl' : 'ltr');
-    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (n) {
-      n.textContent = _t(n.getAttribute('data-i18n'));
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-i18n-placeholder]'), function (n) {
-      n.placeholder = _t(n.getAttribute('data-i18n-placeholder'));
-    });
-    initTabMeta();
-    renderAll(V.S || {});
-    var theme = document.documentElement.getAttribute('data-theme');
-    $('theme-btn').textContent = (theme === 'dark' ? _t('theme.sun') : _t('theme.moon'));
-    // Подписи переведены — открываем их (до этого они скрыты, чтобы не мигало сырое название).
-    if (document.body) document.body.classList.remove('pre-lang');
+  function lab(tab) {
+    var l = _t(tab.l);
+    return (l === tab.l && tab.f) ? tab.f : l;
   }
-  function setLang(l) {
-    if (!I18N[l]) l = 'ru';
-    try { localStorage.setItem(LS.lang, l); } catch (e) { }
-    applyLang();
-  }
-
   function $(id) { return document.getElementById(id); }
-  function _ruOk(r) { return !!r && (r.ok === true || (r.code && r.code > 0)); }
+  function q(sel, root) { return (root || document).querySelector(sel); }
+  function qa(sel, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  }
+  function put(id, v) { var e = $(id); if (e) e.textContent = (v == null ? '' : String(v)); return e; }
+  function putIn(sel, v, root) {
+    var e = q(sel, root);
+    if (e) e.textContent = (v == null ? '' : String(v));
+    return e;
+  }
+  function setVal(id, v) { var e = $(id); if (e) e.value = (v == null ? '' : String(v)); return e; }
+  function cls(sel, name, on, root) {
+    var e = q(sel, root);
+    if (e) e.classList.toggle(name, !!on);
+    return e;
+  }
+  function view(name) { return $('t-' + name); }
+  function bodyOf(name) {
+    var s = view(name);
+    return s ? s.querySelector('tbody') : null;
+  }
   function esc(s) {
     return (s == null ? '' : String(s)).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -994,24 +995,45 @@
     var m = Math.floor(a.length / 2);
     return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2);
   }
+  function _ruOk(r) { return !!r && (r.ok === true || (r.code && r.code > 0)); }
+  function localTrusted() {
+    var h = (location && location.hostname || '').toLowerCase();
+    return h === 'localhost' || h === '127.0.0.1' || h === '::1' || !!secTok();
+  }
+  function mask(v, n) {
+    if (v == null || v === '' || v === '-') return '–';
+    if (localTrusted()) return String(v);
+    return new Array(Math.min(Math.max(String(v).length, 4), n || 12) + 1).join('•');
+  }
   function toast(msg, ok, ms) {
     var t = $('toast');
-    if (!t) return;
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'toast';
+      t.setAttribute('role', 'status');
+      t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:200;max-width:min(90vw,640px);padding:12px 20px;border-radius:14px;background:#0e0e11;color:#fff;font-size:13.5px;box-shadow:0 14px 40px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s';
+      document.body.appendChild(t);
+    }
     t.textContent = msg;
-    t.className = 'show' + (ok ? '' : ' err');
+    t.style.background = ok === false ? '#7f1d1d' : '#0e0e11';
+    t.style.opacity = '1';
+    t.style.transform = 'translateX(-50%) translateY(0)';
     clearTimeout(t._tm);
     // A-949: oshibku s prichinoy nuzhno uspet prochitat (byla 2.5 s).
-    t._tm = setTimeout(function () { t.className = ''; }, ms || 2500);
+    t._tm = setTimeout(function () { t.style.opacity = '0'; }, ms || 2500);
   }
-  function secTok() { return localStorage.getItem(LS.sec) || ''; }
+  function secTok() { try { return localStorage.getItem(LS.sec) || ''; } catch (e) { return ''; } }
   function authHdr() {
     var h = { 'Content-Type': 'application/json', 'X-Aurora-Request': '1' };
-    var p = sessionStorage.getItem('aurora_token') || '';
+    h['Origin'] = (location && location.origin) || '';
+    var p = '';
+    try { p = sessionStorage.getItem('aurora_token') || ''; } catch (e) { }
     if (p) h['X-Auth'] = p;
     var t = secTok();
     if (t) h['Authorization'] = 'Bearer ' + t;
-    var f = sessionStorage.getItem(LS.tfa) || '';
-    if (f) h['X-2FA'] = f;
+    var f = '';
+    try { f = sessionStorage.getItem(LS.tfa) || ''; } catch (e) { }
+    if (f) { h['X-2FA'] = f; h['X-2FA-Pin'] = f; }
     return h;
   }
   function getJSON(url) {
@@ -1030,11 +1052,7 @@
         return r.text().then(function (txt) {
           var j = null;
           if (txt && txt.length) {
-            try {
-              j = JSON.parse(txt);
-            } catch (e) {
-              j = null;
-            }
+            try { j = JSON.parse(txt); } catch (e) { j = null; }
           }
           if (j && typeof j === 'object') {
             if (!r.ok) {
@@ -1043,916 +1061,72 @@
             }
             return j;
           }
-          // Сервер вернул не JSON — считаем это ошибкой, но не сетевой
-          var err = {};
-          err.ok = false;
-          if (r.ok) {
-            err.error = 'invalid response';
-          } else {
-            err.error = 'HTTP ' + r.status;
-          }
+          var err = { ok: false };
+          err.error = r.ok ? 'invalid response' : 'HTTP ' + r.status;
           return err;
         });
       })
-      .catch(function () {
-        return { ok: false, error: 'network error' };
-      });
+      .catch(function () { return { ok: false, error: 'network error' }; });
   }
-
-  /* ================= STATE ================= */
-  function loadState(soft) {
-    getJSON('/api/state').then(function (j) {
-      V.S = j || {};
-      renderAll(soft);
-      if (j.setup_complete === false) setupShow();
-    }).catch(function () { if (!soft) toast('Сервер недоступен', false); });
-  }
-
-  // ================= A-WARP-PUB: rezervnyj kanal Cloudflare WARP =================
-  var WARP_PROBE_BUSY = false;
-  // A-949: posledniy status WARP (dlya podskazki do zaprosa) i odin zapros za raz.
-  var WARP_STATE = null;
-  var WARP_USE_BUSY = false;
-
-  /* ---- A-MASQUE-PUB: rezerv WARP cherez mihomo ---- */
-  function masqueRender(m) {
-    if (!m) return;
-    function put(id, val) { var el = $(id); if (el) el.textContent = String(val); }
-    var cfgs = (m.configs && m.configs.length) ? m.configs : [];
-    var cur = String(m.name || '');
-    put('masque-state', !m.loaded ? 'конфигов нет'
-      : (cfgs.length + ' конфиг(ов)' + (cur ? ' · выбран ' + cur : '')));
-    put('masque-ep', cur || (m.loaded ? 'без имени' : '—'));
-    put('masque-ip', (m.egress && m.egress !== '-') ? m.egress : 'не проверен');
-    put('masque-active', m.loaded ? 'готов' : '—');
-    // A-MASQUE-AUTO: состояние фоновой автопроверки канала.
-    var ac = m.autocheck;
-    put('masque-auto', (ac && ac.interval)
-      ? ('каждые ' + ac.interval + ' с' + (ac.last && ac.last.action
-        ? (' · ' + (ac.last.ok ? 'ок' : '✗') + ' ' + String(ac.last.action)) : ''))
-      : '—');
-    // A-118: подпись выключателя внешнего канала.
-    var mtog = $('masque-toggle');
-    if (mtog) mtog.textContent = (m.enabled === false)
-      ? '▶ Включить внешний канал' : '⏹ Выключить внешний канал';
-    var box = $('masque-configs');
-    if (box) {
-      if (!cfgs.length) {
-        box.innerHTML = '<tr><td colspan="4" class="empty">Конфигов пока нет — загрузи первый</td></tr>';
-      } else {
-        box.innerHTML = cfgs.map(function (c) {
-          var n = c.name || '?';
-          var eg = (c.egress && c.egress !== '-') ? c.egress : 'не проверен';
-          return '<tr class="' + (c.active ? 'tr-active' : '') + '">' +
-            '<td><b>' + esc(n) + '</b>' + (c.active ? ' 🐈' : '') + '</td>' +
-            '<td class="mono">' + esc(c.endpoint || '—') + '</td>' +
-            '<td class="mono">' + esc(eg) + '</td>' +
-            '<td>' + (c.active ? '' :
-              '<button class="btn small primary" title="Сделать активным" data-act="masque-select" data-name2="' + esc(n) + '">📌 Активный</button> ') +
-            '<button class="btn small" title="Проверить" data-act="masque-probe-one" data-name2="' + esc(n) + '">🧪</button> ' +
-            '<button class="btn small" title="Удалить" data-act="masque-remove-one" data-name2="' + esc(n) + '">🗑</button>' +
-            '</td></tr>';
-        }).join('');
-      }
-    }
-  }
-  function masqueUpload() {
-    var inp = $('masque-file');
-    if (!inp) return;
-    inp.value = '';
-    inp.click();
-  }
-  // A-MASQUE-FIX: свежий конфиг с генератора -> активный -> поднять -> проба.
-  // Кнопка держится занятой: fetch_apply синхронный (генератор + mihomo + проба).
-  var MASQUE_FETCH_BUSY = false;
-  function masqueFetch() {
-    if (MASQUE_FETCH_BUSY) return toast('конфиг уже выпускается — ждите', false);
-    MASQUE_FETCH_BUSY = true;
-    toast('🐾 Выпускаю MASQUE-конфиг: генератор → mihomo → проба (~30 с)…', true);
-    postJSON('/api/masque/fetch', {}).then(function (j) {
-      MASQUE_FETCH_BUSY = false;
-      if (j && j.configs) masqueRender(j);
-      if (j && j.ok) {
-        toast('MASQUE готов: ' + (j.egress || '–') +
-          (j.endpoint ? (' · ' + j.endpoint) : ''), true);
-      } else {
-        toast('MASQUE: ' + ((j && (j.error || j.msg)) || 'не прошло'), false);
-      }
-    }).catch(function () { MASQUE_FETCH_BUSY = false; });
-  }
-  // A-MASQUE-CREATE: создать конфиг локально (свой EC-ключ + /reg Cloudflare).
-  // Разделяем busy-флаг с fetch, чтобы две кнопки не лезли в mihomo одновременно.
-  function masqueCreate() {
-    if (MASQUE_FETCH_BUSY) return toast('конфиг уже создаётся — ждите', false);
-    MASQUE_FETCH_BUSY = true;
-    toast('🐾 Создаю MASQUE-конфиг локально: ключ → Cloudflare → mihomo → проба (~30 с)…', true);
-    postJSON('/api/masque/create', {}).then(function (j) {
-      MASQUE_FETCH_BUSY = false;
-      if (j && j.configs) masqueRender(j);
-      if (j && j.ok) {
-        toast('MASQUE создан: ' + (j.egress || '–') +
-          (j.endpoint ? (' · ' + j.endpoint) : ''), true);
-      } else {
-        toast('MASQUE: ' + ((j && (j.error || j.msg)) || 'не прошло'), false);
-      }
-    }).catch(function () { MASQUE_FETCH_BUSY = false; });
-  }
-  function masqueOnFile() {
-    var f = document.getElementById('masque-file') && document.getElementById('masque-file').files[0];
-    if (!f) return;
-    if (f.size > 262144) return toast('файл больше 256 КБ', false);
-    var rd = new FileReader();
-    rd.onload = function () {
-      var nm = ($('masque-name') && $('masque-name').value || '').trim();
-      postJSON('/api/masque/upload', { config: String(rd.result || ''), name: nm }).then(function (j) {
-        if (j && j.configs) masqueRender(j);
-        else toast('MASQUE: конфиг не принят (' + ((j && j.error) || 'нет ответа') + ')', false);
-      });
-    };
-    rd.readAsText(f);
-  }
-  function masqueSelect(name) {
-    postJSON('/api/masque/select', { name: String(name) }).then(function (j) {
-      if (j && j.configs) masqueRender(j);
-      if (j && j.ok) toast('MASQUE выбран', true);
-    });
-  }
-  function masqueApply() {
-    postJSON('/api/masque/apply', {}).then(function (j) {
-      if (j && j.configs) masqueRender(j);
-      toast((j && j.ok) ? 'MASQUE применён' : 'MASQUE: не применён', !!(j && j.ok));
-    });
-  }
-  function masqueProbeOne(name) {
-    postJSON('/api/masque/probe', { name: String(name) }).then(function () {
-      getJSON('/api/masque').then(function (m) {
-        if (m && m.configs) masqueRender(m);
-        toast((m && m.egress && m.egress !== '-') ? ('MASQUE выход ' + m.egress) : 'MASQUE: выхода нет',
-          !!(m && m.egress && m.egress !== '-'));
-      });
-    });
-  }
-  function masqueRemoveOne(name) {
-    postJSON('/api/masque/remove', { name: String(name) }).then(function (j) {
-      if (j && j.configs) masqueRender(j);
-    });
-  }
-  function masqueClear() {
-    postJSON('/api/masque/clear', {}).then(function (j) {
-      if (j && j.configs) masqueRender(j);
-    });
-  }
-  // A-118: выключатель внешнего резервного канала (MASQUE/mihomo).
-  function masqueToggle() {
-    var next = !(V.S && V.S.masque && V.S.masque.enabled);
-    postJSON('/api/masque/enable', { enabled: next }).then(function (j) {
-      if (j && j.configs) masqueRender(j);
-      if (j && j.ok) { V.S = V.S || {}; V.S.masque = j; }
-      toast((j && j.ok) ? (next ? 'Внешний канал включён' : 'Внешний канал выключен')
-        : 'MASQUE: ошибка', !!(j && j.ok));
-    });
-  }
-
-  function warpRender(w) {
-    w = (w && typeof w === 'object') ? w : {};
-    WARP_STATE = w;
-    var names = { off: 'выключен', auto: 'авто (пустой пул)', on: 'всегда' };
-    var mode = String(w.mode || 'off');
-    var put = function (id, v) { var el = $(id); if (el) el.textContent = String(v); };
-    // A-WARP-M: razlichayum "net konfigov" i "est N, aktivnyy takoy-to"
-    var cfgs = (w.configs && w.configs.length) ? w.configs : [];
-    var cur = String(w.name || '');
-    put('warp-state', !w.loaded ? 'конфигов нет'
-      : (cfgs.length === 1 ? ('1 конфиг' + (cur ? ' · выбран ' + cur : ''))
-                           : (cfgs.length + ' конфигов · выбран ' + (cur || '—'))));
-    put('warp-mode', names[mode] || mode);
-    // A-WARP-M-16: poly podpisyano "Выбранный конфиг", znachit tuda imya,
-  // a endpoint - v title. Ranee tuda shol endpoint, i chelovek chital
-  // "lv.tribukvy.tld:854" kak imya, hotya eto adres servera.
-  var warpNameEl = $('warp-ep');
-  if (warpNameEl) {
-    warpNameEl.textContent = cur || (w.loaded ? 'без имени' : '—');
-    warpNameEl.title = w.endpoint ? ('server: ' + w.endpoint) : '';
-  }
-    put('warp-ip', (w.egress && w.egress !== '-') ? w.egress : 'не проверено');
-    // A-WARP-M-16: "ждёт" ne znachit nichego. Tri sostoianiya imeyut smysl:
-    // konfigov net / konfig vybran, no kanal idet po obychnym klyucham / kanal na WARP.
-    var active = w.active === true;
-    // B-01: warpRender(w) obuchaet TOL'KO w. Zdes bylo `S` - peremennoi v
-    // etoi funkcii net voobsche, a app.js nachinaetsya s 'use strict', tak
-    // chto zdes bylo ReferenceError: S is not defined. Funkciya padala
-    // ROOVNO na etoy stroke: badges vyshe (warp-state/mode/ep/ip) ushli,
-    // a "Kanal" i tablica konfigov net. Ot-etogo ne rabotali knopki WARP.
-    var onWarp = !!(V.S && V.S.vless_now === 'warp');
-    put('warp-active', !w.loaded ? 'конфигов нет'
-      : (onWarp ? '✅ на WARP'
-      : (active ? 'на ключах' : 'конфиг готов')));
-    // knopka primary tolko kogda kanal NE na WARP - inache ona vyglyadit
-    // kak uzhe vklyuchennaya
-    var wb = document.querySelector('[data-act="warp-use"]');
-    if (wb) {
-      wb.className = 'btn small' + (onWarp ? '' : ' primary');
-      wb.textContent = onWarp ? '✅ Канал на WARP' : '▶️ Канал на WARP';
-      // A-949: knopka chestno podskazyvaet, chto bez konfiga ona nichego ne sdelat.
-      wb.title = w.loaded ? 'Переключить канал на WARP'
-                          : 'Сначала загрузите WARP-конфиг';
-    }
-    var hint = $('warp-note');
-    if (hint) {
-      hint.textContent = !w.loaded
-        ? 'Сгенерируй конфиги на ПК (Cloudflare WARP generator, вкладка Xray) и загрузи сюда — можно несколько, каждый со своим именем.'
-        : (onWarp
-           ? 'Канал сейчас идёт через WARP-конфиг «' + (w.name || '—') + '».'
-           : (active ? 'WARP несёт трафик прямо сейчас.'
-           : 'Трафик идёт через обычные ключи. «Канал на WARP» переключит вручную, «авто» — когда в пуле не останется живых ключей.'));
-    }
-    // A-WARP-M: tablica konfigov
-    var box = $('warp-configs');
-    if (box) {
-      if (!cfgs.length) {
-        box.innerHTML = '<tr><td colspan="5" class="empty">🜄 Конфигов пока нет — загрузи первый</td></tr>';
-      } else {
-        box.innerHTML = cfgs.map(function (c) {
-          var n = c.name || '?';
-          var eg = (c.egress && c.egress !== '-') ? c.egress : 'не проверен';
-          return '<tr class="' + (c.active ? 'tr-active' : '') + '">' +
-            '<td><b>' + esc(n) + '</b>' + (c.active ? ' 🐈' : '') + '</td>' +
-            '<td class="mono">' + esc(c.endpoint || '—') + '</td>' +
-            '<td>' + (c.noise ? 'есть' : '—') + '</td>' +
-            '<td class="mono">' + esc(eg) + '</td>' +
-            '<td>' + (c.active ? '' :
-              '<button class="btn small primary" title="Сделать активным" data-name="' + esc(n) + '" data-act="warp-select" data-name2="' + esc(n) + '">📌 Активный</button> ') +
-            '<button class="btn small" title="Проверить" data-act="warp-probe-one" data-name2="' + esc(n) + '">🧪</button> ' +
-            '<button class="btn small" title="Удалить" data-act="warp-remove-one" data-name2="' + esc(n) + '">🗑</button>' +
-            '</td></tr>';
-        }).join('');
-      }
-    }
-    var off = $('warp-off'), au = $('warp-auto'), on = $('warp-on');
-    // A-850: rezhim «on» bez konfigov ne primenyaetsya - ne podsvetivaem,
-    // inache kнопka «Всегда» gorit zelyonym, kak budto WARP vklyuchen.
-    var anyCfg = ((w.configs || []).length > 0);
-    if (au) au.className = 'btn small' + (mode === 'auto' ? ' primary' : '');
-    if (on) on.className = 'btn small' + ((mode === 'on' && anyCfg) ? ' primary' : '');
-    if (off) off.className = 'btn small' + (mode === 'off' ? ' primary' : '');
-    var wNote = $('warp-note');
-    if (wNote && !anyCfg && mode === 'on') {
-      wNote.textContent = 'Конфигов нет — режим «Всегда» пока не действует. '
-        + 'Загрузите конфиг, и канал сможет уйти на WARP.';
-    }
-  }
-  function warpSelect(name) {
-  if (!name) return toast('не выбран конфиг', false);
-  toast('Делаю активным: ' + name + '...', true);
-  postJSON('/api/warp/select', { name: String(name) }).then(function (j) {
-    toast(j && j.ok ? ('Активный конфиг: ' + (j.name || name)) : ('WARP: не удалось выбрать (' + ((j && (j.error || j.msg)) || 'нет ответа') + ')'), !!(j && j.ok));
-    if (j && j.configs) warpRender(j);
-    loadState(true);
-  }).catch(function () { toast('WARP: конфиг не выбран', false); });
-}
-function warpUse() {
-  if (WARP_USE_BUSY) return;
-  // A-949: bez konfiga server chestno otvechaet "warp config not loaded", no
-  // v toste bylo tolko "kanal ne pereklyuchen" - eto chitalos kak polomka
-  // GitHub-sborki. Prichinu i deystvie pokazyvaem srazu.
-  if (WARP_STATE && !WARP_STATE.loaded) {
-    toast('WARP: конфиг не загружен — сначала загрузите его на этой вкладке', false, 8000);
-    return;
-  }
-  WARP_USE_BUSY = true;
-  toast('Переключаю канал на WARP...', true);
-  postJSON('/api/keys/active', { tag: 'warp', lane: 'lan' }).then(function (j) {
-    WARP_USE_BUSY = false;
-    try {
-      // A-892: server otvechaet "already active", kogda kanal UZHE na WARP.
-      if (j && j.ok) {
-        var m = String(j.msg || '');
-        if (m.indexOf('already') >= 0) toast('Уже на WARP 🐾', true);
-        else toast('Канал на WARP' + (m ? ' · ' + m : ''), true);
-        loadState(true);
-        return;
-      }
-      var why = String((j && (j.msg || j.error)) || 'нет ответа');
-      // A-949: starye korotkie kody -> ponyatnaya prichina.
-      var human = {
-        'warp config not loaded': 'конфиг не загружен — загрузите его на этой вкладке',
-        'tag not in outbounds': 'в конфиге нет WARP-выхода — выберите конфиг и повторите',
-        'write fail': 'не удалось записать xray.json (права/диск)',
-        'restart fail': 'xray не перезапустился — смотрите журнал и bin\\xray.exe',
-        'network error': 'нет связи с сервером (проверьте, что панель открыта с того же адреса/порта)',
-        'xray не найден: положите бинарь в bin рядом с run.py': 'xray не найден — положите бинарь в bin рядом с run.py'
-      };
-      if (why === 'network error') {
-        toast('WARP: канал не переключён — нет связи с сервером', false, 8000);
-      } else {
-        toast('WARP: канал не переключён — ' + (human[why] || why), false, 8000);
-      }
-      loadState(true);
-    } catch (e) {
-      toast('WARP: канал не переключён — ошибка обработки ответа', false, 8000);
-      loadState(true);
-    }
-  }).catch(function (e) {
-    WARP_USE_BUSY = false;
-    var em = e && e.message ? String(e.message) : '';
-    if (em.indexOf('network') >= 0 || em.indexOf('Failed to fetch') >= 0) {
-      toast('WARP: канал не переключён — нет связи с сервером', false, 8000);
-    } else {
-      toast('WARP: канал не переключён — сервер не ответил', false, 8000);
-    }
-    loadState(true);
-  });
-}
-function warpProbeOne(name) {
-  if (!name) return toast('не выбран конфиг', false);
-  if (WARP_PROBE_BUSY) return toast('проба WARP уже идёт', false);
-  WARP_PROBE_BUSY = true;
-  toast('Проверяю ' + name + ': временный канал (~15 с)...', true);
-  postJSON('/api/warp/probe', { name: String(name) }).then(function () {
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name || 'aurora.bin';
+    document.body.appendChild(a); a.click();
     setTimeout(function () {
-      getJSON('/api/warp').then(function (w) {
-        warpRender(w);
-        var cfg = ((w && w.configs) || []).filter(function (c) { return c.name === name; })[0];
-        var ok = cfg && cfg.egress && cfg.egress !== '-';
-        toast(ok ? ('Проверено · ' + name + ' · выход ' + cfg.egress) : ('Проверка не дала выхода · ' + name), !!ok);
-        WARP_PROBE_BUSY = false;
-        loadState(true);
-      }).catch(function () { WARP_PROBE_BUSY = false; });
-    }, 18000);
-  }).catch(function () { WARP_PROBE_BUSY = false; });
-}
-function warpRemoveOne(name) {
-  if (!name) return toast('не выбран конфиг', false);
-  if (!confirm('Удалить конфиг WARP: ' + name + '?')) return;
-  postJSON('/api/warp/remove', { name: String(name) }).then(function (j) {
-    toast(j && j.ok ? ('Конфиг удалён: ' + name) : ('WARP: не удалось удалить (' + ((j && (j.error || j.msg)) || 'нет ответа') + ')'), !!(j && j.ok));
-    if (j && j.configs) warpRender(j);
-    loadState(true);
-  }).catch(function () { toast('WARP: конфиг не удалён', false); });
-}
-  function warpUpload() {
-    var inp = $('warp-file');
-    if (!inp) return toast('нет поля загрузки', false);
-    inp.value = '';
-    inp.click();
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 200);
   }
-
-  // A-839: obrabotchik change s capture - KAK NA MASTERE. Delegaciya ACTS
-  // ostanetsya, no osnovnoy put' idet cherez etot pryamoy slushatel, on
-  // proveden lokalno, bez mastera.
-  document.addEventListener('change', function (ev) {
-    var t = ev.target;
-    if (!t || (t.id !== 'warp-file' && t.id !== 'masque-file')) return;
-    if (t.id === 'masque-file') { masqueOnFile(); return; }
-    warpOnFile(ev);
-  }, true);
-  function warpOnFile(ev) {
-    var f = ev && ev.target && ev.target.files && ev.target.files[0];
-    if (!f) return;
-    if (f.size > 262144) return toast('файл больше 256 КБ', false);
-    var rd2 = new FileReader();
-    toast('Загрузиваю конфиг WARP...', true);
-    rd2.onload = function () {
-      // A-WARP-M: vladelets zadayet IMYA konfiga (spisok, ne odin rezerv)
-      var nm = ($('warp-name') && $('warp-name').value || '').trim();
-      postJSON('/api/warp/upload', { config: String(rd2.result || ''), name: nm }).then(function (j) {
-        if (j && j.ok) {
-          toast('WARP-конфиг принят: ' + (j.name || j.endpoint || '?'), true);
-          warpRender(j);
-        } else {
-          toast('WARP: конфиг не принят (' + ((j && (j.error || j.msg)) || 'нет ответа') + ')', false);
-        }
-        loadState(true);
-      });
-    };
-    rd2.onerror = function () { toast('не удалось прочитать файл', false); };
-    rd2.readAsText(f);
+  function downloadJson(url, data, fallbackName) {
+    return fetch(url, { method: 'POST', headers: authHdr(), body: JSON.stringify(data || {}) })
+      .then(function (r) {
+        if (!r.ok) return r.text().then(function (txt) {
+          var e = {};
+          try { e = JSON.parse(txt); } catch (x) { }
+          throw new Error((e && e.error) || ('HTTP ' + r.status));
+        });
+        var cd = r.headers.get('content-disposition') || '';
+        var m = /filename="?([^";]+)"?/i.exec(cd);
+        return r.blob().then(function (blob) { downloadBlob(blob, m ? m[1] : fallbackName); });
+      }).then(function () { toast(_t('svc.backup.export-ok'), true); })
+        .catch(function (e) { toast(String((e && e.message) || e), false); });
   }
-  function warpMode(mode) {
-    var names = { off: 'выключен', auto: 'авто (пустой пул)', on: 'всегда' };
-    toast('Переключаю WARP: ' + (names[mode] || mode) + '...', true);
-    postJSON('/api/warp/mode', { mode: String(mode || 'off') }).then(function (j) {
-      if (j && j.ok) { toast('Режим WARP: ' + (j.mode || mode), true); warpRender(j); }
-      else toast('WARP: режим не переключился', false);
-      loadState(true);
-    });
-  }
-  function warpProbe() {
-    if (WARP_PROBE_BUSY) return toast('проба WARP уже идёт', false);
-    WARP_PROBE_BUSY = true;
-    toast('Пробую WARP: временный канал (~15 с)...', true);
-    postJSON('/api/warp/probe', {}).then(function () {
-      setTimeout(function () {
-        getJSON('/api/warp').then(function (w) {
-          warpRender(w);
-          var ok = w && w.egress && w.egress !== '-';
-          toast(ok ? ('WARP работает, выход ' + w.egress) : ('WARP: выхода нет (' + ((w && w.reason) || 'проба без результата') + ')'), !!ok);
-          WARP_PROBE_BUSY = false;
-        }).catch(function () { WARP_PROBE_BUSY = false; });
-        loadState(true);
-      }, 18000);
-    }).catch(function () { WARP_PROBE_BUSY = false; });
-  }
-  function warpClear() {
-    if (!confirm('Удалить загруженный WARP-конфиг?')) return;
-    postJSON('/api/warp/clear', {}).then(function (j) {
-      toast(j && j.ok ? 'WARP-конфиг удалён' : ('WARP: ' + ((j && j.error) || 'не удалился')), !!(j && j.ok));
-      loadState(true);
-    });
-  }
-  function renderAll(soft) {
-    var S = V.S || {};
-    if (!Object.keys(S).length) return;
-    applyFlags(S);
-    renderHero(S);
-    renderPills();
-    renderKeys(S);
-    renderCheckProgress(S);
-    warpRender(S.warp);
-    if (S.masque) masqueRender(S.masque);
-    renderDevices(S);
-    renderConnect(S);
-    renderRu(S);
-    renderRegions(S);
-    renderUpdateDash(S);
-    renderWidgets(S);
-  }
-
-  function renderHero(S) {
-    var nm = (S.server_name && S.server_name !== '-') ? S.server_name : 'Aurora';
-    $('hero-title').textContent = nm;
-    $('hero-sub').textContent = 'v' + (S.version || '—') + ' · ' + (S.version_name || '');
-    var on = !!S.vpn_mode;
-    $('hero-badge').textContent = on ? 'VPN' : 'DIRECT';
-    $('hero-badge').className = 'badge ' + (on ? 'on' : 'off');
-    $('btn-vpn').textContent = on ? _t('btn.vpn-on') : _t('btn.vpn-off');
-    var commState = S.comm && S.comm.state ? String(S.comm.state) : '';
-    $('btn-vpn').disabled = commState === 'syncing' || commState === 'loading' || commState === 'running';
-    $('mode').textContent = S.mesh_nodes ? (on ? 'VPN + mesh' : 'Direct') : (on ? 'VPN' : 'Direct');
-    $('egress').textContent = (S.egress_ip && S.egress_ip !== '-') ? S.egress_ip : '–';
-    $('conns').textContent = S.conns != null ? fmtNum(S.conns) : '–';
-    $('traffic').textContent = (S.up != null || S.traffic_up != null) ? fmtB(S.down || S.traffic_down || 0) + ' / ' + fmtB(S.up || S.traffic_up || 0) : '–';
-    $('mesh-count').textContent = S.mesh_nodes != null ? fmtNum(S.mesh_nodes) : '0';
-    $('side-version').textContent = 'v' + (S.version || '—');
-  }
-
-  function renderPills() {
-    var S = V.S || {};
-    var vpn = $('pill-vpn');
-    vpn.className = 'pill ' + (S.vpn_mode ? 'on' : 'off') + ' hide-sm';
-    $('pill-vpn-t').textContent = S.vpn_mode ? 'VPN' : 'DIRECT';
-    $('pill-mesh').style.display = (S.show_mesh === false) ? 'none' : '';
-  }
-
-  /* ================= KEYS ================= */
-  function renderCheckProgress(S) {
-    // A-831: «не понятно, на каком этапе всё». Показываем прогресс ПРОВЕРКИ
-    // ключей отдельной полосой: сколько проверено, сколько всего, и в каком
-    // состоянии (идёт / закончилась / упала). Не путаем с comm - тот занят
-    // состоянием канала.
-    var box = $('check-bar');
-    if (!box) return;
-    var c = (S && S.check_progress) || {};
-    var st = String(c.state || 'idle');
-    var msg = String(c.msg || '');
-    var cur = Number(c.current || 0), tot = Number(c.total || 0);
-    var pct = Math.max(0, Math.min(100, Number(c.pct || 0)));
-    if (st === 'idle' && !msg) { box.style.display = 'none'; return; }
-    box.style.display = '';
-    box.className = st === 'error' ? 'is-error' : (st === 'done' ? 'is-done' : '');
-    var left = _t('check.left');
-    var txt = msg || _t('check.idle');
-    if (st === 'running' && tot > 0) {
-      txt = left + ': ' + (cur + '/' + tot) + ' · ' + msg;
-    } else if (st === 'done' && tot > 0) {
-      txt = left + ' ' + tot + ' · ' + msg;
+  /* Поля, которые в прототипе не имеют id: создаём настоящие элементы формы,
+     если их ещё нет (HTML контракт может поставлять их со старыми id). */
+  function ensureInput(id, opts) {
+    var e = $(id);
+    if (e) return e;
+    opts = opts || {};
+    e = document.createElement(opts.tag || 'input');
+    e.id = id;
+    if (opts.type) e.type = opts.type;
+    if (opts.placeholder) e.placeholder = opts.placeholder;
+    if (opts.value != null) e.value = opts.value;
+    if (opts.hidden !== false) { e.style.position = 'absolute'; e.style.width = '1px'; e.style.height = '1px'; e.style.opacity = '0'; e.style.pointerEvents = 'none'; }
+    var root = view(opts.tab || '') || document.body;
+    if (opts.parent) {
+      var p = q(opts.parent, root);
+      if (p) root = p;
     }
-    var m = $('check-msg'); if (m) m.textContent = txt;
-    var p = $('check-pct'); if (p) p.textContent = pct + '%';
-    var f = $('check-fill'); if (f) f.style.width = pct + '%';
+    root.appendChild(e);
+    return e;
   }
-  function renderKeys(S) {
-    var rows = $('keyrows');
-    if (!rows) return;
-    var ks = S.keys || [];
-    $('keyinfo').textContent = _t('k.keys') + ks.length;
-    if (!ks.length) { rows.innerHTML = '<tr><td colspan="7"><div class="empty"><span class="ic">🔑</span>' + _t('k.empty') + '</div></td></tr>'; return; }
-    var h = '';
-    ks.forEach(function (k) {
-      var stCls = 'st-dim', stTxt = '—';
-      if (k.is_active) { stCls = 'st-act'; stTxt = _t('status.active'); }
-      else if (k.dead) { stCls = 'st-dead'; stTxt = _t('status.dead'); }
-      else if (k.status === 'bad') { stCls = 'st-dead'; stTxt = _t('status.bad'); }
-      else if (k.status === 'noip') { stCls = 'st-dim'; stTxt = _t('status.noip'); }
-      else if (k.status === 'slow') { stCls = 'st-slow'; stTxt = _t('status.slow'); }
-      else if (k.status === 'ok') { stCls = 'st-ok'; stTxt = _t('status.ok'); }
-      var src = (k.source === 'my' || k.source === 'manual') ? '<span class="chip st-gold">' + _t('k.mine') + '</span>' : '<span class="chip st-dim">' + _t('k.github') + '</span>';
-      var act = k.is_active ? ''
-        : '<button class="btn small icon" data-act="key-activate" data-tag="' + esc(k.tag) + '" title="' + _t('k.set-active') + '">▶</button>';
-      h += '<tr class="' + (k.is_active ? 'tr-active' : k.dead ? 'tr-dead' : '') + '">'
-        + '<td class="mono">' + esc(k.tag) + '</td>'
-        + '<td>' + src + '</td>'
-        + '<td><span class="chip ' + stCls + '">' + stTxt + '</span></td>'
-        + '<td class="mono">' + (k.ping_ms ? Math.round(k.ping_ms) + ' мс' : '–') + '</td>'
-        + '<td class="mono">' + esc(k.exit_ip || '–') + '</td>'
-        + '<td class="mono">' + (k.sites_ok != null ? fmtNum(k.sites_ok) : '–') + '</td>'
-        + '<td style="text-align:right">' + act + '</td>'
-        + '</tr>';
-    });
-    rows.innerHTML = h;
+  function mkBtn(act, label, extraCls, attrs) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn sm' + (extraCls ? ' ' + extraCls : '');
+    b.textContent = label;
+    if (act) b.setAttribute('data-act', act);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) { b.setAttribute(k, String(attrs[k])); });
+    return b;
   }
-
-  /* ================= DEVICES ================= */
-  function renderDevices(S) {
-    var rows = $('devrows');
-    if (!rows) return;
-    var dv = S.devices || {};
-    var ds = (Array.isArray(dv) ? dv : Object.keys(dv).map(function (ip) { var d = dv[ip]; d.ip = ip; return d; }));
-    if (!ds.length) { rows.innerHTML = '<tr><td colspan="5"><div class="empty"><span class="ic">📱</span>' + _t('d.empty') + '</div></td></tr>'; return; }
-    var h = '';
-    ds.forEach(function (d) {
-      h += '<tr>'
-        + '<td><span class="dot' + (d.on ? ' on' : '') + '"></span>' + esc(d.name || '—') + '</td>'
-        + '<td class="mono">' + esc(d.ip || '–') + '</td>'
-        + '<td class="mono">' + fmtNum(d.conns) + '</td>'
-        + '<td class="mono">' + fmtB(d.download || 0) + '</td>'
-        + '<td class="mono">' + fmtB(d.upload || 0) + '</td>'
-        + '</tr>';
-    });
-    rows.innerHTML = h;
+  function badgeHtml(text, kind) {
+    return '<span class="badge ' + (kind || 'info') + '">' + esc(text) + '</span>';
   }
-
-  /* ================= CONNECT ================= */
-  function renderConnect(S) {
-    var x = S.vless_ext;
-    var link = x && x.link ? x.link : null;
-    var flag = $('cx-flag');
-    if (!x) { $('cx-flag-wrap').innerHTML = ''; return; }
-    flag.textContent = link ? _t('c.on') : _t('c.off');
-    flag.className = 'badge ' + (link ? 'on' : 'off');
-    $('cx-link').value = link || '';
-    $('cx-host').textContent = x.host || (x.link ? '' : '–');
-    $('cx-port').textContent = x.port != null ? x.port : '–';
-    $('cx-uuid').textContent = x.uuid || '–';
-    $('cx-sni').textContent = x.sni || '–';
-    $('cx-hint-port').textContent = x.port != null ? x.port : '–';
-    $('cx-hint-host').textContent = S.server_name || _t('c.server');
-    var q = $('cx-qr');
-    q.innerHTML = '';
-    if (link) {
-      qrRender(q, link);
-    } else {
-      q.innerHTML = '<div class="qr-ph">' + _t('c.secret-hint') + '</div>';
-    }
-    // A-118: выключатель внешнего VLESS (только если он настроен).
-    var cxTog = $('cx-toggle');
-    if (cxTog) {
-      if (x.configured) {
-        cxTog.style.display = '';
-        cxTog.textContent = link ? '⏹ Выключить внешний VLESS' : '▶ Включить внешний VLESS';
-      } else {
-        cxTog.style.display = 'none';
-      }
-    }
-  }
-
-  // A-118: включить/выключить внешний VLESS-Reality inbound :8443.
-  function vlessToggle() {
-    var x = (V.S && V.S.vless_ext) || {};
-    var next = !x.enabled;
-    postJSON('/api/vless/enable', { enabled: next }).then(function (j) {
-      if (j && j.ok) { V.S = V.S || {}; V.S.vless_enabled = j.enabled; }
-      loadState(true);
-      toast((j && j.ok)
-        ? (next ? 'Внешний VLESS включён' : 'Внешний VLESS выключен')
-        : ('Ошибка: ' + ((j && j.error) || 'нет ответа')), !!(j && j.ok));
-    });
-  }
-
-  /* ================= RU SEGMENT ================= */
-  function pullRu() {
-    getJSON('/api/state').then(function (j) { if (j && j.rusegment) V.RU = j.rusegment; renderRu(j || {}); });
-  }
-  function renderRu(S) {
-    var ru = (S && S.rusegment) || V.RU;
-    var rows = $('rurows');
-    if (!rows) return;
-    var items = (ru && ru.results) || [];
-    if (!items.length) {
-      rows.innerHTML = '<tr><td colspan="5"><div class="empty"><span class="ic">🇷🇺</span>' + _t('ru.empty') + '</div></td></tr>';
-      return;
-    }
-    var ok = 0, bad = 0, med = median(items.map(function (r) { return r.ms; }));
-    items.forEach(function (r) { var o = _ruOk(r); if (o) ok++; else bad++; });
-    $('ru-ok').textContent = ok + '/' + items.length;
-    $('ru-bad').textContent = bad;
-    $('ru-med').textContent = med != null ? med + ' мс' : '–';
-    $('ru-ts').textContent = fmtDate(ru.ts);
-    var h = '';
-    items.forEach(function (r) {
-      var o = _ruOk(r);
-      if (CFG.ruFailOnly && o) return;
-      var stCls = o ? 'st-ok' : 'st-dead';
-      var stTxt = o ? _t('ru.avail') : _t('ru.unavail');
-      h += '<tr>'
-        + '<td>' + esc(r.host || r.domain || '–') + '</td>'
-        + '<td class="mono">' + esc(r.ip || '–') + '</td>'
-        + '<td class="mono">' + (r.code ? r.code : '–') + '</td>'
-        + '<td class="mono">' + (r.ms != null ? Math.round(r.ms) + ' мс' : '–') + '</td>'
-        + '<td><span class="chip ' + stCls + '">' + stTxt + '</span></td>'
-        + '</tr>';
-    });
-    rows.innerHTML = h || '<tr><td colspan="5"><div class="empty">' + _t('ru.all') + '</div></td></tr>';
-  }
-
-  /* ================= REGIONS ================= */
-  function renderRegions(S) {
-    var sel = $('rg-sel');
-    if (!sel) return;
-    var arr = (S.regions && S.regions.length) ? S.regions : [{ id: 'ru', flag: '🇷🇺', title: _t('nav.rusegment') }];
-    var picked = S.segment_regions && S.segment_regions.length ? S.segment_regions : ['ru'];
-    sel.innerHTML = arr.map(function (r) {
-      return '<option value="' + esc(r.id) + '"' + (picked.indexOf(r.id) !== -1 ? ' selected' : '') + '>' + esc(r.flag + ' ' + r.title) + '</option>';
-    }).join('');
-    var title = S.segment_title || _t('nav.rusegment');
-    var rg = $('rg-title');
-    if (rg) rg.innerHTML = S.segment_flag ? (S.segment_flag + ' ' + esc(title)) : esc(title);
-    var lb = document.querySelector('#nav button[data-t="rusegment"] .lb');
-    if (lb && S.segment_title) lb.textContent = S.segment_title;
-  }
-
-  /* ================= UPDATE DASH ================= */
-  // A-851: otrisovka otdelena ot zaprosa. renderUpdateDash() vyzvaetsya
-  // na kazhdym tipe paneli, poetomu zapros zdes' byl by 20 raz v minutu.
-  function paintUpdate(j) {
-    {
-      j = j || {};
-      if (j) V.UPD = j;
-      var avail = !!(j.update === true || (j.latest && j.current && j.latest !== j.current));
-      var s = j.state || '';
-      var stateText = _t('upd.cur');
-      var stateCls = 'badge on';
-      if (s === 'error') { stateText = _t('upd.err'); stateCls = 'badge off'; }
-      else if (s === 'applying' || s === 'checking') { stateText = _t('upd.now'); stateCls = 'badge warn'; }
-      else if (avail) { stateText = _t('upd.avail'); stateCls = 'badge gold'; }
-      var msgText = j.msg || (s === 'error' ? _t('upd.err-hint') : (avail ? _t('upd.msg-avail') : _t('upd.msg-cur')));
-      $('du-cur').textContent = j.current || '—';
-      $('du-new').textContent = j.latest || '—';
-      $('du-msg').textContent = msgText;
-      // Бейдж виджета — тот же, что и в карточке: «доступно» только когда
-      // версия реально новее установленной, иначе «актуально».
-      var duBadge = $('du-state-b');
-      if (duBadge) { duBadge.textContent = stateText; duBadge.className = stateCls; }
-      // Виджет виден всегда, но кнопка честная: обновлять нечего → «Проверить
-      // сейчас», есть новая версия → «Обновить». Раньше тут всегда горело
-      // «доступно» и «Обновить» даже при 1.9.3 → 1.9.3.
-      $('dash-update').style.display = '';
-      $('side-upd').style.display = '';
-      var updTag = $('tag-upd');
-      if (updTag) { updTag.style.display = avail ? '' : 'none'; }
-      var duUpd = $('du-btn-upd'), duChk = $('du-btn-chk');
-      if (duUpd) { duUpd.style.display = avail ? '' : 'none'; }
-      if (duChk) { duChk.style.display = avail ? 'none' : ''; }
-      var upUpd = $('upd-btn-upd'), upChk = $('upd-btn-chk');
-      if (upUpd) { upUpd.style.display = avail ? '' : 'none'; }
-      if (upChk) { upChk.style.display = avail ? 'none' : ''; }
-      $('upd-cur').textContent = j.current || '—';
-      $('upd-new').textContent = j.latest || '—';
-      $('upd-state-b').textContent = stateText;
-      $('upd-state-b').className = stateCls;
-      $('upd-msg').textContent = msgText;
-      $('upd-repo').textContent = j.repo || '–';
-      $('upd-last').textContent = _t('upd.checked') + fmtDate(j.ts);
-    }
-  }
-  function loadUpdate() {
-    getJSON('/api/update/status').then(paintUpdate).catch(function (e) {
-      var m = $('du-msg');
-      if (m) m.textContent = _t('upd.check-err') + ' ' + String(e && e.message ? e.message : e || '');
-    });
-  }
-  // A-851: risuem iz togo, chto uzhe est. Esli nichego eshche ne bylo -
-  // odin zapros, no ne na kazhdyy tik.
-  function renderUpdateDash() {
-    if (V.UPD) { paintUpdate(V.UPD); return; }
-    loadUpdate();
-  }
-
-  /* ================= VERSIONS ================= */
-  function loadVersions() {
-    getJSON('/api/versions').then(function (j) {
-      j = j || {};
-      V.VERS = j;
-      var arr = j.versions || [];
-      var box = $('ver-list');
-      if (!box) return;
-      var cur = j.current || '';
-      var upd = (V.UPD && (V.UPD.latest || V.UPD.update)) ? (V.UPD.latest || '') : '';
-      var chron = j.chronicle || {};
-      var chronHtml = chron.title
-        ? '<div class="chron"><h3>' + esc(chron.title) + '</h3>'
-          + (chron.sub ? '<p>' + esc(chron.sub) + '</p>' : '') + '</div>'
-        : '';
-      box.innerHTML = chronHtml + (arr.map(function (x) {
-        var notes = x.desc || '';
-        return '<div class="ver-item" style="padding:10px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;font-size:13px">'
-          + '<span class="badge' + (x.v === cur ? ' on' : '') + '">v' + esc(x.v || '') + '</span>'
-          + '<div style="flex:1;min-width:0">'
-          + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
-          + '<b>' + esc(x.name || '') + '</b>'
-          + (x.v === cur ? '<span class="chip st-act">' + _t('ver.current') + '</span>' : '')
-          + (x.v === upd && x.v !== cur ? '<span class="badge gold">' + _t('upd.avail') + '</span>' : '')
-          + '<span class="muted mono" style="font-size:12px">' + esc(x.date || '') + '</span>'
-          + '</div>'
-          + (notes ? '<div class="muted" style="font-size:12px;margin-top:3px">' + esc(notes) + '</div>' : '')
-          + '</div></div>';
-      }).join('') || '<div class="empty" style="padding:18px;color:var(--muted);font-size:13px">' + _t('log.empty') + '</div>');
-    });
-  }
-
-  /* ================= WIDGETS ================= */
-  function renderWidgets(S) {
-    var s = V.MESH;
-    if (s && s.nodes) {
-      var on = s.nodes.filter(function (n) { return n.status === 'online' || n.on || n.ok === true; }).length;
-      $('w-mesh-st').textContent = s.nodes.length ? (on + '/' + s.nodes.length + ' ' + _t('status.online')) : '—';
-      $('w-mesh-body').innerHTML = s.nodes.length ? (_t('w.mesh-nodes') + ' <b>' + s.nodes.length + '</b> · ' + _t('w.mesh-exit') + ' <b>' + esc(s.hub_name || (s.name || _t('w.hub'))) + '</b>') : _t('w.mesh-none');
-      $('w-mesh-st').className = 'badge ' + (s.nodes.length ? 'on' : 'warn');
-    }
-    $('w-proxy-st').textContent = S.vpn_mode ? _t('status.online') : _t('status.direct');
-    $('w-proxy-st').className = 'badge ' + (S.vpn_mode ? 'ok' : 'warn');
-    $('w-key').textContent = S.vless_now || '—';
-    $('w-exit').textContent = (S.egress_ip && S.egress_ip !== '-') ? S.egress_ip : '—';
-    var ru = (S && S.rusegment) || V.RU;
-    if (ru && ru.results && ru.results.length) {
-      var ok = ru.results.filter(function (r) { return _ruOk(r); }).length;
-      $('w-ru-st').textContent = ok + '/' + ru.results.length;
-      $('w-ru-st').className = 'badge ' + (ok === ru.results.length ? 'ok' : 'warn');
-      $('w-ru-body').innerHTML = _t('w.ru') + ' <b>' + ru.results.length + '</b>, ' + _t('w.ru-ok') + ' <b>' + ok + '</b>.';
-    }
-  }
-
-  /* ================= MESH ================= */
-  function loadMesh() {
-    getJSON('/api/mesh').then(function (j) {
-      if (!j) return;
-      V.MESH = j;
-      var nodes = V.MESH.nodes = V.MESH.nodes || [];
-      var hub = nodes.filter(function (n) { return n.role === 'hub' || n.id === 'hub' || n.self; })[0];
-      $('mesh-join-st').textContent = nodes.length ? _t('mesh.connected') : _t('mesh.not');
-      $('mesh-join-st').className = 'badge ' + (nodes.length ? 'on' : 'warn');
-      $('mesh-join-st').style.display = '';
-      $('mi-name').textContent = esc((hub && (hub.name || hub.host)) || j.name || 'aurora');
-      $('mi-role').textContent = hub && hub.role ? hub.role : (nodes.length ? _t('mesh.member') : '—');
-      $('mi-nodes').textContent = fmtNum(nodes.length);
-      $('mi-ping').textContent = hub && hub.ping_ms ? Math.round(hub.ping_ms) + ' мс' : '–';
-      $('mi-enc').textContent = 'Reality';
-      /* A-103: invite у клиента может быть null - тогда показываем id узла,
-         иначе поле «Меш id» всегда пустое и выглядит поломкой. */
-      var inv = j.invite || '';
-      var mi = $('meshid');
-      if (mi) {
-        if (inv) { mi.value = inv; mi.title = ''; }
-        else if (hub) { mi.value = (hub.id || '—') + ' · ' + (hub.name || hub.host || ''); mi.title = _t('mesh.id-local'); }
-        else { mi.value = ''; mi.title = _t('mesh.id-local'); }
-      }
-      $('mesh-topo-name').textContent = esc((hub && hub.name) || j.name || 'меш');
-      renderMeshNodes(nodes, hub);
-      renderMeshSvg(nodes, hub);
-      renderWidgets(V.S || {});
-    });
-  }
-  function renderMeshNodes(nodes, hub) {
-    var rows = $('mesh-nodes');
-    if (!rows) return;
-    if (!nodes.length) { rows.innerHTML = '<tr><td colspan="5"><div class="empty"><span class="ic">🕸️</span>' + _t('mesh.no-nodes') + '</div></td></tr>'; return; }
-    var h = '';
-    nodes.forEach(function (n) {
-      var on = n.status === 'online' || n.on || n.ok === true;
-      var stCls = on ? 'st-ok' : (n.status === 'warn' ? 'st-slow' : 'st-dim');
-      var stTxt = on ? _t('status.on') : (n.status === 'warn' ? _t('status.warn') : _t('status.off'));
-      h += '<tr>'
-        + '<td><span class="dot' + (on ? ' on' : '') + '"></span>' + esc(n.name || n.id || '—') + ' <span class="chip st-act">' + esc(n.region || '—') + '</span></td>'
-        + '<td class="mono">' + esc((n.role === 'hub' || n.id === 'hub') ? _t('mesh.hub') : '') + '</td>'
-        + '<td><span class="chip ' + stCls + '">' + stTxt + '</span></td>'
-        + '<td class="mono">' + (n.ping_ms ? Math.round(n.ping_ms) + ' мс' : '–') + (n.ping_port ? ' <span class="muted">:' + esc(n.ping_port) + '</span>' : '') + (n.reason ? ' <span class="muted">' + esc(n.reason) + '</span>' : '') + '</td>'
-        + '<td><button class="btn small ghost" data-act="nav" data-tab="mesh-routes">🧭</button></td>'
-        + '</tr>';
-    });
-    rows.innerHTML = h;
-  }
-  function renderMeshSvg(nodes, hub) {
-    var box = $('mesh-svg');
-    if (!box) return;
-    var svg = box.querySelector('svg');
-    if (!svg) return;
-    var cx = 400, cy = 170, R = 170;
-    var others = nodes.filter(function (n) { return !(n.role === 'hub' || n.id === 'hub' || n.self); }).slice(0, 8);
-    var h = '<path class="mesh-link yours" d="M' + cx + ',' + cy + ' L' + cx + ',' + (cy + 12) + '"/>';
-    others.forEach(function (n, i) {
-      var a = -Math.PI / 2 + (i / Math.max(others.length, 1)) * 2 * Math.PI;
-      var x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
-      var on = n.status === 'online' || n.on || n.ok === true;
-      h += '<path class="mesh-link' + (on ? ' active' : '') + '" d="M' + cx + ',' + cy + ' L' + x + ',' + y + '"/>';
-      var col = on ? 'var(--ok)' : 'var(--bad)';
-      var lbl = (n.name || n.id || _t('mesh.node')) + (n.region ? ' · ' + n.region : '');
-      h += '<g class="mesh-node" data-label="' + esc(lbl) + '" color="' + col + '">'
-        + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="13" fill="' + col + '"/>'
-        + '<text x="' + x.toFixed(1) + '" y="' + (y + 26).toFixed(1) + '">' + esc(lbl.substr(0, 22)) + '</text></g>';
-    });
-    h += '<g class="mesh-node" color="var(--primary)">'
-      + '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="var(--primary)" opacity=".15"/>'
-      + '<circle cx="' + cx + '" cy="' + cy + '" r="14" fill="var(--primary)"/>'
-      + '<text x="' + cx + '" y="' + (cy + 34) + '">🏠 ' + esc((hub && (hub.name || hub.host)) || _t('g.you')) + '</text></g>';
-    svg.setAttribute('viewBox', '0 0 800 340');
-    svg.innerHTML = h;
-    Array.prototype.forEach.call(svg.querySelectorAll('.mesh-node[data-label]'), function (el) {
-      el.addEventListener('click', function () { toast(el.getAttribute('data-label') || '', true); });
-    });
-  }
-
-  /* ================= ROUTES ================= */
-  function loadRoutes() {
-    getJSON('/api/routes').then(function (j) {
-      j = j || {};
-      V.ROUTES = j;
-      var rows = $('mesh-routes');
-      if (!rows) return;
-      var rr = j.rows || [];
-      if (!rr.length) { rows.innerHTML = '<tr><td colspan="6"><div class="empty"><span class="ic">🧭</span>' + _t('routes.local') + '</div></td></tr>'; return; }
-      var h = '';
-      rr.forEach(function (r, i) {
-        var stCls = r.status === 'final' ? 'st-act' : (r.status === 'active' ? 'st-ok' : 'st-dim');
-        var stTxt = r.status === 'final' ? _t('status.final') : (r.status === 'active' ? _t('routes.active') : _t('routes.off'));
-        h += '<tr>'
-          + '<td class="mono">#' + (i + 1) + '</td>'
-          + '<td class="mono">' + esc(r.what || r.match || '—') + '</td>'
-          + '<td class="mono">' + esc(r.target || r.tag || '—') + '</td>'
-          + '<td class="mono">' + esc(r.inbound || '—') + '</td>'
-          + '<td class="mono">' + esc(r.kind || '—') + '</td>'
-          + '<td><span class="chip ' + stCls + '">' + stTxt + '</span></td>'
-          + '</tr>';
-      });
-      rows.innerHTML = h;
-    });
-  }
-
-  /* ================= TGWS ================= */
-  /* A-100: qr.js — это qrcode-generator, у него нет toCanvas().
-   Рисуем QR через createSvgTag() — так работает на всех 10 языках и в браузере. */
-function qrRender(box, text, cell) {
-  if (!box) return false;
-  box.innerHTML = '';
-  if (!text) { box.innerHTML = '<div class="qr-ph">' + _t('c.qr-na') + '</div>'; return false; }
-  try {
-    var qr = qrcode(0, 'M');
-    qr.addData(String(text));
-    qr.make();
-    box.innerHTML = qr.createSvgTag({ cellSize: cell || 3, margin: 2, scalable: true });
-    return true;
-  } catch (e) {
-    box.innerHTML = '<div class="qr-ph">' + _t('c.qr-na') + '</div>';
-    return false;
-  }
-}
-
-function loadTG() {
-    getJSON('/api/tgws/status').then(function (j) {
-      j = j || {};
-      V.TG = j;
-      $('tg-on').textContent = j.running ? _t('status.online') : _t('status.stopped');
-      $('tg-on').className = 'badge ' + (j.running ? 'ok' : 'off');
-      $('tg-port').textContent = j.port != null ? j.port : '–';
-      $('tg-sec').textContent = j.secret_ok ? '✓' : '–';
-      // A-118: подпись выключателя TG-WS.
-      var tgb = $('tg-toggle');
-      if (tgb) tgb.textContent = (j.enabled === false) ? '▶ Включить TG-WS' : '⏹ Выключить TG-WS';
-      /* Ссылка и секрет показываем текстом: QR один, а добавить клиента проще копированием */
-      var lb = $('tg-link');
-      if (lb) lb.value = j.link || '';
-      var sb2 = $('tg-secret');
-      if (sb2) sb2.textContent = j.secret || (j.secret_ok ? '••••••••' : '–');
-      var q = $('tg-qr');
-      q.innerHTML = '';
-      if (j.link) {
-      qrRender(q, j.link);
-      } else {
-        q.innerHTML = '<div class="qr-ph">' + (j.running ? _t('c.qr-na') : _t('c.qr-na-off')) + '</div>';
-      }
-    }).catch(function (e) {
-      var q2 = $('tg-qr');
-      if (q2) q2.innerHTML = '<div class="qr-ph">' + esc(String((e && e.message) || e)) + '</div>';
-    });
-  }
-  /* Копирование tg://-ссылки и секрета */
-  function tgCopy(which) {
-    var src = which === 'secret' ? $('tg-secret') : $('tg-link');
-    var val = src ? ((which === 'secret' ? src.textContent : src.value) || '') : '';
-    if (!val) { toast(_t('copy.link-na')); return; }
-    var done = function () { toast(_t('copy.link-ok')); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(val).then(done).catch(function () { legacyCopy(val, done); });
-    } else { legacyCopy(val, done); }
+  function emptyRow(cols, text) {
+    return '<tr><td colspan="' + cols + '" class="empty">' + esc(text) + '</td></tr>';
   }
   function legacyCopy(val, done) {
     var ta = document.createElement('textarea');
@@ -1961,605 +1135,896 @@ function loadTG() {
     try { document.execCommand('copy'); done(); } catch (e) { toast(_t('copy.link-na')); }
     document.body.removeChild(ta);
   }
-  window.tgCopy = tgCopy;
+  function copyText(val) {
+    if (!val) { toast(_t('copy.link-na'), false); return; }
+    var done = function () { toast(_t('copy.link-ok'), true); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(done).catch(function () { legacyCopy(val, done); });
+    } else { legacyCopy(val, done); }
+  }
+  function qrRender(box, text, cell) {
+    if (!box) return false;
+    box.innerHTML = '';
+    if (!text || typeof qrcode !== 'function') { return false; }
+    try {
+      var qr = qrcode(0, 'M');
+      qr.addData(String(text));
+      qr.make();
+      box.innerHTML = qr.createSvgTag({ cellSize: cell || 3, margin: 2, scalable: true });
+      return true;
+    } catch (e) { return false; }
+  }
 
-  // A-118: выключатель TG-WS-прокси.
-  function tgToggle() {
-    var next = !(V.TG && V.TG.enabled === false);
-    postJSON('/api/tgws/enable', { enabled: next }).then(function (j) {
-      if (j && j.ok) { V.S = V.S || {}; V.S.tgws_enabled = j.enabled; }
-      loadTG();
-      toast((j && j.ok) ? (next ? 'TG-WS включён' : 'TG-WS выключен')
-        : 'TG-WS: ошибка', !!(j && j.ok));
+  /* ================= THEME / LANGUAGE / A11Y ================= */
+  var THEME_VARS = {
+    '--bg': '#0e0e11', '--surface': '#18181d', '--surface-2': '#212127',
+    '--surface-3': '#26262e', '--ink': '#f4f4f7', '--ink-2': '#c4c4cc',
+    '--ink-3': '#8f8f98', '--ink-4': '#52525b', '--line': '#2c2c35',
+    '--line-2': '#373742'
+  };
+  function applyTheme() {
+    var th = 'light';
+    try { th = localStorage.getItem(LS.theme) || 'light'; } catch (e) { }
+    document.documentElement.setAttribute('data-theme', th);
+    Object.keys(THEME_VARS).forEach(function (k) {
+      if (th === 'dark') document.documentElement.style.setProperty(k, THEME_VARS[k]);
+      else document.documentElement.style.removeProperty(k);
     });
+    var tb = $('theme-btn');
+    if (tb) tb.textContent = th === 'dark' ? _t('theme.sun') : _t('theme.moon');
   }
-
-  /* ================= SETTINGS ================= */
-  function loadSettings() {
-    getJSON('/api/settings').then(function (j) {
-      j = j || {};
-      var s = j.settings || {};
-      V.SET = s;
-      $('set-host').textContent = s.host || (V.S ? V.S.server_name : '') || '–';
-      $('set-port').textContent = (V.S && V.S.xray_port != null) ? V.S.xray_port : '–';
-      $('set-ver').textContent = 'v' + (s.version || '—') + (s.version_name ? ' ' + s.version_name : '');
-      $('set-up').textContent = fmtTs(s.uptime);
-      var nm = (s.server_name && s.server_name !== '-') ? s.server_name : '';
-      $('set-name').value = nm;
-      var stMesh = $('set-st-mesh');
-      if (stMesh) { stMesh.textContent = (s.show_mesh !== false) ? _t('sec.on') : _t('sec.off'); stMesh.className = 'chip ' + ((s.show_mesh !== false) ? 'st-ok' : 'st-dim'); }
-    });
+  function toggleTheme() {
+    var th = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(LS.theme, th); } catch (e) { }
+    applyTheme();
   }
-
-  /* ================= SECURITY ================= */
-  function loadSecurity() {
-    getJSON('/api/security').then(function (j) {
-      j = j || {};
-      V.SEC = j;
-       $('sec-en').textContent = j.enabled ? _t('sec.on') : _t('sec.off');
-       $('sec-en').className = j.enabled ? 'ok' : 'bad';
-       var tfa = $('sec-2fa');
-       if (tfa) { tfa.textContent = j.twofa ? _t('sec.on') : _t('sec.off'); tfa.className = j.twofa ? 'ok' : 'bad'; }
-      /* A-104: показываем только уместную кнопку - «выключить выключенное» не предлагаем */
-      var bOn = $('sec-2fa-on-b'), bOff = $('sec-2fa-off-b');
-      if (bOn) bOn.style.display = j.twofa ? 'none' : '';
-      if (bOff) bOff.style.display = j.twofa ? '' : 'none';
-       var a = j.access || {};
-      $('sec-acc').textContent = _t('sec.access') + (a.lan_only ? _t('sec.da') : _t('sec.no')) + ' · сканеры: ' + (a.block_scanners ? _t('sec.blk') : _t('sec.no')) + ' · rate-limit: ' + (a.rate_limit ? _t('sec.rat') : _t('sec.rat-off'));
-      $('sec-pbk').value = (j.pbk || '–') + (j.sid ? ' · sid=' + j.sid : '');
-      var has = !!secTok();
-      $('sec-token').value = has ? '' : $('sec-token').value;
-      $('sec-logout').style.display = has ? '' : 'none';
-     }).catch(function () {
-       $('sec-en').textContent = '—';
-       $('sec-acc').textContent = '—';
-       $('sec-2fa').textContent = '—';
-       $('sec-2fa').className = 'v mono';
-      var bOn2 = $('sec-2fa-on-b'), bOff2 = $('sec-2fa-off-b');
-      if (bOn2) bOn2.style.display = '';
-      if (bOff2) bOff2.style.display = 'none';
-     });
-  }
-
-  /* ================= LOGS ================= */
-  function loadLog() {
-    getJSON('/api/log').then(function (j) {
-      j = j || {};
-      var lines = j.lines || [];
-      var box = $('log');
-      box.innerHTML = lines.map(function (l) { return esc(l); }).join('\n') || _t('log.empty');
-      box.scrollTop = box.scrollHeight;
-      $('log-count').textContent = lines.length;
-    }).catch(function (e) {
-      /* Не молчим: при 403/401 показываем причину, иначе счётчик вечно «0» */
-      var box = $('log');
-      if (box) box.innerHTML = '<span class="muted">' + esc(_t('log.err') + ' ' + String((e && e.message) || e)) + '</span>';
-      $('log-count').textContent = '—';
-    });
-    getJSON('/api/recovery/log').then(function (j) {
-      j = j || {};
-      /* A-102: сервер отдаёт готовые строки (lines) и счётчик (count).
-         Раньше UI ждал строки, а получал массив объектов - выходило
-         «[object Object]», а при пустом журнале вечное «восстановлений не было». */
-      var lines = j.lines || (Array.isArray(j.log) ? j.log.map(function (x) {
-        return (x && x.ts ? fmtTs(x.ts) : '') + ' · ' + (x && x.kind ? x.kind : 'info')
-          + ' · ' + (x && x.msg ? x.msg : '');
-      }) : []);
-      var box = $('rclog');
-      /* A-102: пустая лента - не «мёртвая», а объяснение в стиле маскота. */
-      box.innerHTML = lines.length ? lines.map(function (l) { return esc(l); }).join('\n') : _t('rec.hint');
-      box.scrollTop = box.scrollHeight;
-      $('rclog-count').textContent = j.count != null ? j.count : lines.length;
-    }).catch(function (e) {
-      var box = $('rclog');
-      if (box) box.innerHTML = '<span class="muted">' + esc(_t('rec.err') + ' ' + String((e && e.message) || e)) + '</span>';
-      $('rclog-count').textContent = '—';
-    });
-  }
-
-  /* ================= A-1040 «Кот-смотритель»: Сервис ================= */
-  function loadService() {
-    Promise.all([getJSON('/api/diag'), getJSON('/api/speed'),
-                 getJSON('/api/autocheck'),
-                 // A-120/A-121/A-123 «Кот-диспетчер»: новые приборы.
-                 getJSON('/api/failover'), getJSON('/api/notify'),
-                 getJSON('/api/autobackup')]).then(function (arr) {
-      renderDiag(arr[0] || {});
-      renderSpeed(arr[1] || {});
-      renderAuto(arr[2] || {});
-      renderFailover(arr[3] || {});
-      renderNotify(arr[4] || {});
-      renderAbackup(arr[5] || {});
-    }).catch(function () { });
-  }
-  function renderDiag(j) {
-    j = j || {};
-    var rows = Array.isArray(j.results) ? j.results : [];
-    var badge = $('diag-state');
-    if (badge) {
-      if (j.running) {
-        badge.className = 'badge warn';
-        badge.textContent = _t('svc.diag.running');
-      } else if (!rows.length) {
-        badge.className = 'badge';
-        badge.textContent = '—';
-      } else {
-        badge.className = 'badge ' + (j.ok ? 'on' : 'off');
-        badge.textContent = j.ok ? _t('svc.diag.ok') : _t('svc.diag.bad');
+  function applyLang() {
+    var l = langNow();
+    var sel = $('lang-sel');
+    if (sel) sel.value = l;
+    document.documentElement.setAttribute('dir', (l === 'ar') ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('lang', l);
+    qa('[data-i18n]').forEach(function (n) { n.textContent = _t(n.getAttribute('data-i18n')); });
+    qa('[data-i18n-placeholder]').forEach(function (n) { n.placeholder = _t(n.getAttribute('data-i18n-placeholder')); });
+    qa('.group-tab').forEach(function (b) {
+      var k = b.getAttribute('data-g');
+      var kk = k === 'home' ? 'nav.group.home' : k === 'updates' ? 'nav.group.upd' : k === 'settings' ? 'nav.group.set' : 'nav.mesh';
+      var t = _t(kk);
+      if (t !== kk) {
+        var ic = (b.textContent || '').charAt(0);
+        b.textContent = ic + ' ' + t;
       }
+    });
+    qa('.subnav-item').forEach(function (b) {
+      var tab = tabByName(b.getAttribute('data-t'));
+      if (tab) b.textContent = lab(tab);
+    });
+    applyTheme();
+    renderAll(V.S || {});
+    if (document.body) document.body.classList.remove('pre-lang');
+  }
+  function setLang(l) {
+    if (!I18N[l]) l = 'ru';
+    try { localStorage.setItem(LS.lang, l); } catch (e) { }
+    applyLang();
+  }
+  function initA11y() {
+    var s = $('subnav');
+    if (s) s.setAttribute('role', 'tablist');
+    qa('.switch, .hero-switch').forEach(function (w) {
+      w.setAttribute('role', 'switch');
+      w.setAttribute('aria-checked', w.classList.contains('on') ? 'true' : 'false');
+      w.tabIndex = 0;
+    });
+    qa('button, select, input, textarea, .switch, .hero-switch').forEach(function (n) {
+      n.addEventListener('focus', function () { n.style.boxShadow = '0 0 0 4px rgba(168,85,247,.25)'; });
+      n.addEventListener('blur', function () { n.style.boxShadow = ''; });
+    });
+  }
+
+  /* ================= NAVIGATION: 4 groups -> 17 screens ================= */
+  var GROUPS = {
+    home: [
+      { t: 'dashboard', l: 'nav.dash', f: 'Обзор' },
+      { t: 'keys', l: 'nav.keys', f: 'Ключи' },
+      { t: 'warp', l: 'nav.warp', f: 'WARP' },
+      { t: 'masque', l: 'nav.masque', f: 'MASQUE' },
+      { t: 'devices', l: 'nav.devices', f: 'Устройства' },
+      { t: 'connect', l: 'nav.connect', f: 'Внешний доступ' },
+      { t: 'rusegment', l: 'nav.rusegment', f: 'Ру-сегмент' },
+      { t: 'tgws', l: 'nav.tgws', f: 'TG-WS' }
+    ],
+    mesh: [
+      { t: 'mesh-join', l: 'nav.mesh-join', f: 'Подключение' },
+      { t: 'mesh-topo', l: 'nav.mesh-topo', f: 'Топология' },
+      { t: 'mesh-routes', l: 'nav.mesh-routes', f: 'Маршруты' }
+    ],
+    updates: [
+      { t: 'update', l: 'nav.update', f: 'Обновление' },
+      { t: 'versions', l: 'nav.versions', f: 'Версии' }
+    ],
+    settings: [
+      { t: 'service', l: 'nav.service', f: 'Сервис' },
+      { t: 'settings', l: 'nav.settings', f: 'Сервер' },
+      { t: 'security', l: 'nav.security', f: 'Безопасность' },
+      { t: 'logs', l: 'nav.logs', f: 'Логи' }
+    ]
+  };
+  var GROUP = 'home';
+  var POLL = null;
+  function tabByName(t) {
+    for (var g in GROUPS) {
+      if (!Object.prototype.hasOwnProperty.call(GROUPS, g)) continue;
+      var found = GROUPS[g].filter(function (x) { return x.t === t; })[0];
+      if (found) return found;
     }
-    var ts = $('diag-ts');
-    if (ts) ts.textContent = j.ts ? fmtDate(j.ts) : '—';
-    var tb = $('svc-diag-rows');
-    if (!tb) return;
-    if (!rows.length) {
-      tb.innerHTML = '<tr><td colspan="4" class="empty">' + esc(_t('svc.diag.empty')) + '</td></tr>';
+    return null;
+  }
+  function groupOf(t) {
+    for (var g in GROUPS) {
+      if (!Object.prototype.hasOwnProperty.call(GROUPS, g)) continue;
+      if (GROUPS[g].some(function (x) { return x.t === t; })) return g;
+    }
+    return 'home';
+  }
+  function renderSubnav(group) {
+    var s = $('subnav');
+    if (!s || !GROUPS[group]) return;
+    GROUP = group;
+    s.innerHTML = '';
+    s.setAttribute('role', 'tablist');
+    GROUPS[group].forEach(function (tab) {
+      var b = document.createElement('button');
+      b.className = 'subnav-item';
+      b.setAttribute('data-t', tab.t);
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', 'false');
+      b.tabIndex = -1;
+      b.textContent = lab(tab);
+      s.appendChild(b);
+    });
+  }
+  function setGroup(group) {
+    if (!GROUPS[group]) return;
+    qa('.group-tab').forEach(function (b) {
+      var on = b.getAttribute('data-g') === group;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    renderSubnav(group);
+  }
+  function activateTab(t) {
+    CFG.tab = t;
+    qa('.subnav-item').forEach(function (b) {
+      var on = b.getAttribute('data-t') === t;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    qa('.tab').forEach(function (v) { v.classList.toggle('active', v.id === 't-' + t); });
+    if (window.scrollTo) window.scrollTo({ top: 0, behavior: 'smooth' });
+    clearInterval(POLL);
+    POLL = setInterval(function () { refreshTab(); }, 15000);
+    loadTab(t);
+  }
+  function navTo(t) {
+    t = t || 'dashboard';
+    if (!tabByName(t)) t = 'dashboard';
+    var g = groupOf(t);
+    if (g !== GROUP) setGroup(g);
+    activateTab(t);
+  }
+  function refreshTab() {
+    if (CFG.tab === 'dashboard') loadState(true);
+    else loadTab(CFG.tab);
+  }
+  function loadTab(t) {
+    if (!t) return;
+    if (t === 'dashboard') { renderAll(V.S || {}); return; }
+    if (t === 'keys' || t === 'devices' || t === 'connect' || t === 'rusegment') {
+      renderAll(V.S || {});
       return;
     }
-    tb.innerHTML = rows.map(function (r) {
-      var st = r.ok ? _t('svc.diag.ok') : _t('svc.diag.bad');
-      var cls = r.ok ? 'ok' : 'dead';
-      return '<tr><td>' + esc(r.name) + '</td>' +
-        '<td><span class="chip st-' + cls + '">' + esc(st) + '</span></td>' +
-        '<td class="mono">' + esc(r.ms != null ? r.ms + ' мс' : '—') + '</td>' +
-        '<td class="mono" style="font-size:12px">' + esc(r.detail || '') + '</td></tr>';
-    }).join('');
+    if (t === 'logs') loadLog();
+    if (t === 'update' || t === 'versions') { loadUpdate(); if (t === 'versions') loadVersions(); }
+    if (t === 'mesh-join' || t === 'mesh-topo') loadMesh();
+    if (t === 'mesh-routes') { loadMesh(); loadRoutes(); }
+    if (t === 'settings') loadSettings();
+    if (t === 'security') loadSecurity();
+    if (t === 'tgws') loadTG();
+    if (t === 'service') loadService();
+    if (t === 'warp') getJSON('/api/warp').then(function (w) { warpRender(w || {}); });
+    if (t === 'masque') getJSON('/api/masque').then(function (m) { masqueRender(m || {}); });
   }
-  function renderSpeed(j) {
-    j = j || {};
-    var last = j.last || null;
-    function put(id, val) { var el = $(id); if (el) el.textContent = String(val); }
-    put('speed-ping', last && last.ping_ms != null ? last.ping_ms + ' мс' : '–');
-    put('speed-down', last && last.down_mbps != null ? Number(last.down_mbps).toFixed(2) + ' Мбит/с' : '–');
-    put('speed-up', last && last.up_mbps != null ? Number(last.up_mbps).toFixed(2) + ' Мбит/с' : '—');
-    put('speed-target', last && last.target ? last.target : '–');
-    var badge = $('speed-state');
-    if (badge) {
-      if (j.running) { badge.className = 'badge warn'; badge.textContent = _t('svc.speed.run') + '…'; }
-      else { badge.className = 'badge mono'; badge.textContent = last ? (last.ok ? '✓' : '✕') : '—'; }
-    }
-    put('speed-ts', last && last.ts ? fmtDate(last.ts) : '—');
-    var tb = $('svc-speed-rows');
-    if (!tb) return;
-    var hist = Array.isArray(j.history) ? j.history.slice(-12).reverse() : [];
-    if (!hist.length) {
-      tb.innerHTML = '<tr><td colspan="4" class="empty">' + esc(_t('svc.speed.empty')) + '</td></tr>';
-      return;
-    }
-    tb.innerHTML = hist.map(function (h) {
-      return '<tr><td class="mono">' + esc(fmtDate(h.ts)) + '</td>' +
-        '<td class="mono">' + esc(h.down_mbps != null ? Number(h.down_mbps).toFixed(2) : '—') + '</td>' +
-        '<td class="mono">' + esc(h.up_mbps != null ? Number(h.up_mbps).toFixed(2) : '—') + '</td>' +
-        '<td class="mono">' + esc(h.ping_ms != null ? h.ping_ms + ' мс' : '—') + '</td></tr>';
-    }).join('');
+  function loadState(soft) {
+    getJSON('/api/state').then(function (j) {
+      V.S = j || {};
+      renderAll(soft);
+      if (j.setup_complete === false) setupShow();
+    }).catch(function () {
+      if (!soft) toast(_t('t.err'), false);
+    });
   }
-  function renderAuto(j) {
-    j = j || {};
-    var cb = $('svc-auto-on');
-    if (cb) cb.checked = !!j.enabled;
-    var sel = $('svc-auto-interval');
-    if (sel && j.interval_min) {
-      var want = String(j.interval_min);
-      for (var i = 0; i < sel.options.length; i++) {
-        if (sel.options[i].value === want) { sel.value = want; break; }
+
+  /* ================= DASHBOARD ================= */
+  function renderPills(S) {
+    var pills = qa('.status-pills .sp');
+    if (pills[0]) cls('.dot', 'on', !!S.vpn_mode, pills[0]);
+    if (pills[1]) pills[1].lastChild.nodeValue = 'Mesh · ' + fmtNum(S.mesh_nodes || 0);
+    if (pills[2]) pills[2].textContent = (S.egress_ip && S.egress_ip !== '-') ? S.egress_ip : '–';
+    if (pills[3]) pills[3].textContent = 'v' + (S.version || '2.0.0');
+    put('brand-version', 'v' + (S.version || '2.0.0') + ' · ' + (S.version_name || 'Кот-хозяин'));
+    var bv = q('.brand-ver');
+    if (bv) bv.textContent = 'v' + (S.version || '2.0.0') + ' · ' + (S.version_name || 'Кот-хозяин');
+  }
+  function renderDashboard(S) {
+    var v = view('dashboard');
+    if (!v) return;
+    var on = !!S.vpn_mode;
+    var title = q('.hero-title', v);
+    if (title) title.innerHTML = '<span class="check">✓</span>' + esc(on ? _t('status.online') : _t('status.direct'));
+    var sub = q('.hero-sub', v);
+    if (sub) sub.innerHTML = _t('dash.mode') + ' · <code>' + esc(S.vless_now || '—') + '</code>';
+    var vals = qa('.hero-stat-value', v);
+    if (vals[0]) vals[0].textContent = (S.egress_ip && S.egress_ip !== '-') ? S.egress_ip : '–';
+    if (vals[1]) vals[1].textContent = (S.vless_now && S.vless_now !== '-') ? S.vless_now : '–';
+    var ping = '–';
+    var ks = S.keys || [];
+    var alive = ks.filter(function (k) { return k.ping_ms > 0; });
+    if (alive.length) ping = Math.round(median(alive.map(function (k) { return k.ping_ms; }))) + ' мс';
+    if (vals[2]) vals[2].textContent = ping;
+    var sw = q('.hero-switch', v);
+    if (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+    var cards = qa('.bento > .card', v);
+    function card(i, value, info) {
+      var c = cards[i];
+      if (!c) return;
+      putIn('.stat-value', value, c);
+      putIn('.stat-sub', info, c);
+    }
+    var active = ks.filter(function (k) { return k.is_active; }).length;
+    card(0, String(ks.length), active + ' ' + _t('status.active'));
+    card(1, fmtNum(S.mesh_nodes || 0), (S.show_mesh === false) ? _t('sec.off') : _t('status.online'));
+    card(2, ':' + fmtNum(S.xray_port || 8443), S.vless_ext && S.vless_ext.configured ? _t('status.enabled') : _t('status.disabled'));
+    card(3, ':' + fmtNum(S.tgws_port || 443), S.tgws_enabled === false ? _t('status.stopped') : _t('status.online'));
+    var act = q('.activity', v);
+    if (act) {
+      var events = [];
+      var cp = S.check_progress || {};
+      if (cp.msg) events.push(['ok', cp.msg, cp.current ? (cp.current + '/' + cp.total) : '']);
+      var w = S.warp || {};
+      if (w.configs && w.configs.length) {
+        var best = w.configs.filter(function (c) { return c.egress && c.egress !== '-'; })[0];
+        events.push([best ? 'ok' : 'warn', 'WARP · ' + (best ? (best.name + ' → ' + best.egress) : _t('w.mesh-none')), '']);
       }
+      var m = S.masque || {};
+      if (m.name || m.egress) events.push(['ok', 'MASQUE · ' + (m.name || '—') + (m.egress && m.egress !== '-' ? ' → ' + m.egress : ''), '']);
+      if (!events.length) events.push(['warn', _t('check.idle'), '—']);
+      act.innerHTML = events.slice(0, 5).map(function (e) {
+        return '<li><span class="ev-dot ' + e[0] + '"></span>' + esc(e[1]) + '<span class="ev-time">' + esc(e[2]) + '</span></li>';
+      }).join('');
     }
-    var badge = $('auto-state');
-    if (badge) {
-      badge.className = 'badge ' + (j.enabled ? 'on' : 'off');
-      badge.textContent = j.enabled ? _t('status.enabled') : _t('status.disabled');
-    }
-    var next = $('auto-next');
-    if (next) next.textContent = j.next_ts ? fmtDate(j.next_ts) : '—';
-    var box = $('svc-auto-log');
-    if (box) {
-      var lines = Array.isArray(j.log) ? j.log : [];
-      box.innerHTML = lines.length
-        ? lines.map(function (x) { return esc((x.ts ? fmtDate(x.ts) + ' · ' : '') + (x.msg || '')); }).join('\n')
-        : _t('svc.auto.empty');
-      box.scrollTop = box.scrollHeight;
+    renderPills(S);
+  }
+  function renderCheckProgress(S) {
+    var cp = S.check_progress || {};
+    if (cp.state !== 'idle' || cp.msg) {
+      if (cp.state === 'running') toast(_t('check.left') + ': ' + (cp.current || 0) + '/' + (cp.total || 0), true, 1200);
     }
   }
-  function svcDiagRun() {
-    postJSON('/api/diag/run', {}).then(function (j) {
-      toast((j && j.ok) ? _t('svc.diag.running') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-      loadService();
+
+  /* ================= KEYS ================= */
+  function renderKeys(S) {
+    var rows = bodyOf('keys');
+    var v = view('keys');
+    if (!rows || !v) return;
+    var ks = S.keys || [];
+    var sub = q('.page-head .sub', v);
+    if (sub) sub.textContent = _t('k.keys') + ks.length;
+    ensureInput('keyuri', { tab: 'keys', placeholder: _t('keys.uri-ph'), hidden: false });
+    if (!ks.length) { rows.innerHTML = emptyRow(7, _t('k.empty')); return; }
+    var h = '';
+    ks.forEach(function (k) {
+      var st = 'info', txt = _t('status.ok');
+      if (k.is_active) { st = 'grad'; txt = _t('status.active'); }
+      else if (k.dead) { st = 'err'; txt = _t('status.dead'); }
+      else if (k.status === 'bad') { st = 'err'; txt = _t('status.bad'); }
+      else if (k.status === 'slow') { st = 'warn'; txt = _t('status.slow'); }
+      else if (k.status === 'noip') { st = 'info'; txt = _t('status.noip'); }
+      h += '<tr>'
+        + '<td><code>' + esc(k.tag || '—') + '</code> ' + (k.is_active ? badgeHtml(txt, st) : '') + '</td>'
+        + '<td class="mono">' + esc((k.host || '—') + (k.port ? ':' + k.port : '')) + '</td>'
+        + '<td>' + badgeHtml(txt, st) + '</td>'
+        + '<td class="mono">' + (k.ping_ms ? Math.round(k.ping_ms) + ' мс' : '–') + '</td>'
+        + '<td class="mono">' + esc(k.exit_ip || '–') + '</td>'
+        + '<td class="mono">' + (k.sites_ok != null ? fmtNum(k.sites_ok) : '–') + '</td>'
+        + '<td>' + (k.is_active ? '' :
+            '<button class="btn sm" data-act="key-activate" data-tag="' + esc(k.tag || '') + '">' + esc(_t('k.set-active')) + '</button> ')
+        + '</td></tr>';
     });
-  }
-  function svcSpeedRun() {
-    postJSON('/api/speed/run', {}).then(function (j) {
-      toast((j && j.ok) ? _t('svc.speed.run') + '…' : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-      loadService();
-    });
-  }
-  function svcAutoSave() {
-    var on = !!(($('svc-auto-on') || {}).checked);
-    var sel = $('svc-auto-interval');
-    var iv = parseInt((sel && sel.value) || '60', 10);
-    if (!isFinite(iv)) iv = 60;
-    postJSON('/api/autocheck/save', { enabled: on, interval_min: iv }).then(function (j) {
-      toast((j && j.ok) ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
-      if (j && j.autocheck) renderAuto(j.autocheck);
-    });
-  }
-  function svcAutoRun() {
-    postJSON('/api/autocheck/run', {}).then(function (j) {
-      toast((j && j.ok) ? _t('svc.auto.run') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-      loadService();
-    });
-  }
-  function svcBackupPick() {
-    var inp = $('svc-backup-file');
-    if (inp) { inp.value = ''; inp.click(); }
-  }
-  function svcBackupPicked() {
-    var inp = $('svc-backup-file');
-    var f = inp && inp.files && inp.files[0];
-    var tag = $('svc-backup-name');
-    if (tag) tag.textContent = f ? f.name : '—';
-  }
-  function svcBackupExport() {
-    var p = ($('svc-backup-pass').value || '');
-    if (p.length < 8) { toast(_t('svc.backup.pass-err'), false); return; }
-    fetch('/api/backup/export', {
-      method: 'POST', headers: authHdr(), body: JSON.stringify({ password: p })
-    }).then(function (r) {
-      if (!r.ok) {
-        return r.text().then(function (txt) {
-          var e = {};
-          try { e = JSON.parse(txt); } catch (x) { }
-          throw new Error((e && e.error) || ('HTTP ' + r.status));
+    rows.innerHTML = h;
+    qa('tr', rows).forEach(function (tr, i) {
+      var k = ks[i], td = tr.lastElementChild;
+      if (!k) return;
+      var del = mkBtn('toast', '🗑', 'danger', { 'data-msg': _t('t.action-ok') + ' · ' + k.tag });
+      del.addEventListener('click', function () {
+        if (!k.uri) { toast(_t('t.err-gen'), false); return; }
+        postJSON('/api/keys/remove', { uri: k.uri }).then(function (res) {
+          toast(res && res.ok ? _t('t.action-ok') : _t('t.err-gen'), !!(res && res.ok));
+          loadState(true);
         });
-      }
-      return r.blob().then(function (blob) {
-        var cd = r.headers.get('content-disposition') || '';
-        var m = /filename="?([^";]+)"?/i.exec(cd);
-        var name = m ? m[1] : 'aurora-backup.zip';
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click();
-        setTimeout(function () {
-          URL.revokeObjectURL(url);
-          if (a.parentNode) a.parentNode.removeChild(a);
-        }, 200);
       });
-    }).then(function () {
-      toast(_t('svc.backup.export-ok'), true);
-    }).catch(function (e) {
-      toast(String((e && e.message) || e), false);
+      td.appendChild(del);
     });
   }
-  function svcBackupImport() {
-    var inp = $('svc-backup-file');
-    var f = inp && inp.files && inp.files[0];
-    if (!f) { toast(_t('svc.backup.no-file'), false); return; }
-    if (f.size > 8 * 1024 * 1024) { toast(_t('svc.backup.big'), false); return; }
-    var p = ($('svc-backup-pass').value || '');
-    if (p.length < 8) { toast(_t('svc.backup.pass-err'), false); return; }
+  function activeKeyTag() {
+    var ks = (V.S && V.S.keys) || [];
+    var c = ks.filter(function (k) { return !k.is_active && !k.dead && k.status !== 'bad'; })[0];
+    return c ? c.tag : '';
+  }
+
+  /* ================= WARP / MASQUE ================= */
+  var WARP_PROBE_BUSY = false;
+  var WARP_STATE = null;
+  var WARP_USE_BUSY = false;
+  function warpRender(w) {
+    w = (w && typeof w === 'object') ? w : {};
+    WARP_STATE = w;
+    var v = view('warp');
+    if (!v) return;
+    var mode = String(w.mode || 'off');
+    var cfgs = (w.configs && w.configs.length) ? w.configs : [];
+    var cur = String(w.name || '');
+    var cards = qa('.bento > .card', v);
+    if (cards[0]) {
+      var mv = q('.stat-value', cards[0]);
+      if (mv) mv.textContent = mode;
+      qa('.seg button', cards[0]).forEach(function (b) {
+        b.classList.toggle('active', b.textContent.trim() === mode);
+        b.setAttribute('aria-selected', b.textContent.trim() === mode ? 'true' : 'false');
+      });
+    }
+    if (cards[1]) {
+      q('.stat-value', cards[1]).textContent = String(cfgs.length);
+      q('.stat-sub', cards[1]).textContent = cfgs.filter(function (c) { return c.egress && c.egress !== '-'; }).length
+        + ' ' + _t('status.online') + ' · ' + (cfgs.length ? (cur || '—') : _t('k.empty'));
+    }
+    if (cards[2]) {
+      var best = cfgs.filter(function (c) { return c.egress && c.egress !== '-'; })[0];
+      q('.stat-value', cards[2]).textContent = best ? best.egress : '–';
+      q('.stat-sub', cards[2]).textContent = best ? (best.name || mode) : _t('check.idle');
+    }
+    var rows = bodyOf('warp');
+    if (rows) {
+      if (!cfgs.length) rows.innerHTML = emptyRow(5, '🜄 ' + _t('warp.head') + ' · ' + _t('k.empty'));
+      else rows.innerHTML = cfgs.map(function (c) {
+        var n = esc(c.name || '?');
+        var eg = esc((c.egress && c.egress !== '-') ? c.egress : '–');
+        return '<tr>'
+          + '<td><code>' + n + '</code>' + (c.active ? ' 🐱' : '') + '</td>'
+          + '<td class="mono">' + esc(c.endpoint || '—') + '</td>'
+          + '<td class="mono">' + eg + '</td>'
+          + '<td>' + badgeHtml((c.active || (c.egress && c.egress !== '-')) ? _t('status.ok') : _t('status.dead'),
+              (c.active || (c.egress && c.egress !== '-')) ? 'ok' : 'err') + '</td>'
+          + '<td>' + (c.active ? '' :
+              '<button class="btn sm" data-act="warp-select" data-name2="' + esc(c.name || '') + '" title="' + esc(_t('k.set-active')) + '">' + esc(_t('btn.save')) + '</button> ')
+          + '<button class="btn sm" data-act="warp-probe-one" data-name2="' + esc(c.name || '') + '" title="' + esc(_t('w.check-ru')) + '">🧪</button> '
+          + '<button class="btn sm" data-act="warp-use">' + esc(_t('k.set-active')) + '</button> '
+          + (c.name ? '<button class="btn sm danger" data-act="warp-remove-one" data-name2="' + esc(c.name) + '">🗑</button>' : '')
+          + '</td></tr>';
+      }).join('');
+    }
+    var wb = q('[data-act="warp-use"]', v);
+    if (wb) {
+      var onWarp = !!(V.S && V.S.vless_now === 'warp');
+      wb.textContent = onWarp ? '✅ ' + _t('status.active') : '▶️ ' + _t('status.active');
+      wb.title = w.loaded ? _t('w.proxy') : 'Сначала загрузите WARP-конфиг';
+    }
+    ensureInput('warp-file', { tab: 'warp', type: 'file' });
+    ensureInput('warp-name', { tab: 'warp', placeholder: 'warp-config' });
+  }
+  function warpSelect(name) {
+    if (!name) return toast(_t('inv.need'), false);
+    toast(_t('w.mode') + ': ' + name + '...', true);
+    postJSON('/api/warp/select', { name: String(name) }).then(function (j) {
+      toast(j && j.ok ? (_t('status.active') + ': ' + (j.name || name)) : ('WARP: ' + ((j && (j.error || j.msg)) || _t('t.err-gen'))), !!(j && j.ok));
+      if (j && j.configs) warpRender(j);
+      loadState(true);
+    });
+  }
+  function warpUse() {
+    if (WARP_USE_BUSY) return;
+    if (WARP_STATE && !WARP_STATE.loaded) {
+      toast('WARP: конфиг не загружен — сначала загрузите его на этой вкладке', false, 8000);
+      return;
+    }
+    WARP_USE_BUSY = true;
+    toast(_t('w.mesh-exit') + ': WARP...', true);
+    postJSON('/api/keys/active', { tag: 'warp', lane: 'lan' }).then(function (j) {
+      WARP_USE_BUSY = false;
+      var m = String((j && (j.msg || j.error)) || '');
+      var human = {
+        'warp config not loaded': _t('c.qr-na'),
+        'tag not in outbounds': _t('w.mesh-none'),
+        'write fail': _t('set.save-err'),
+        'restart fail': _t('t.err-gen'),
+        'network error': _t('t.err')
+      };
+      toast(j && j.ok ? (m.indexOf('already') >= 0 ? _t('status.active') + ' ✓' : _t('w.mesh-exit') + ' WARP')
+        : (_t('t.err-gen') + ': ' + (human[m] || m)), !!(j && j.ok), 8000);
+      loadState(true);
+    }).catch(function () { WARP_USE_BUSY = false; toast(_t('t.err'), false); });
+  }
+  function warpProbeOne(name) {
+    if (!name) {
+      var cs = (WARP_STATE && WARP_STATE.configs) || [];
+      var c = cs.filter(function (x) { return x.active; })[0] || cs[0];
+      name = c ? c.name : '';
+    }
+    if (!name) return warpProbe();
+    if (WARP_PROBE_BUSY) return toast(_t('svc.diag.running'), false);
+    WARP_PROBE_BUSY = true;
+    toast(_t('w.check-ru') + ': ' + name + '...', true);
+    postJSON('/api/warp/probe', { name: String(name) }).then(function () {
+      setTimeout(function () {
+        getJSON('/api/warp').then(function (w) {
+          warpRender(w || {});
+          var cfg = ((w && w.configs) || []).filter(function (x) { return x.name === name; })[0];
+          var ok = cfg && cfg.egress && cfg.egress !== '-';
+          toast(ok ? (_t('status.ok') + ' · ' + name + ' · ' + cfg.egress) : (_t('t.err-gen') + ' · ' + name), !!ok);
+          WARP_PROBE_BUSY = false;
+          loadState(true);
+        }).catch(function () { WARP_PROBE_BUSY = false; });
+      }, 18000);
+    }).catch(function () { WARP_PROBE_BUSY = false; });
+  }
+  function warpRemoveOne(name) {
+    if (!name) return toast(_t('inv.need'), false);
+    if (!window.confirm('WARP: ' + name + '?')) return;
+    postJSON('/api/warp/remove', { name: String(name) }).then(function (j) {
+      toast(j && j.ok ? (_t('btn.logout') + ': ' + name) : (_t('t.err-gen') + ': ' + name), !!(j && j.ok));
+      if (j && j.configs) warpRender(j);
+      loadState(true);
+    });
+  }
+  function warpUpload() {
+    var inp = $('warp-file');
+    if (!inp) return toast(_t('t.err-gen'), false);
+    inp.value = ''; inp.click();
+  }
+  function warpOnFile(ev) {
+    var f = ev && ev.target && ev.target.files && ev.target.files[0];
+    if (!f) return;
+    if (f.size > 262144) return toast(_t('svc.backup.big'), false);
     var rd = new FileReader();
     rd.onload = function () {
-      var res = String(rd.result || '');
-      var comma = res.indexOf(',');
-      var b64 = (comma >= 0 ? res.slice(comma + 1) : res).replace(/\s+/g, '');
-      postJSON('/api/backup/import', { password: p, data: b64 }).then(function (j) {
-        toast((j && j.ok) ? _t('svc.backup.import-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-        if (j && j.ok) loadState(true);
+      var nm = (($('warp-name') || {}).value || '').trim();
+      postJSON('/api/warp/upload', { config: String(rd.result || ''), name: nm }).then(function (j) {
+        toast(j && j.ok ? (_t('status.ok') + ': ' + (j.name || j.endpoint || '?')) : ('WARP: ' + ((j && j.error) || _t('t.err-gen'))), !!(j && j.ok));
+        warpRender(j || {});
+        loadState(true);
       });
     };
     rd.onerror = function () { toast(_t('t.err-gen'), false); };
-    rd.readAsDataURL(f);
+    rd.readAsText(f);
+  }
+  function warpMode(mode) {
+    toast(_t('dash.mode') + ': ' + mode + '...', true);
+    postJSON('/api/warp/mode', { mode: String(mode || 'off') }).then(function (j) {
+      toast(j && j.ok ? (_t('dash.mode') + ': ' + (j.mode || mode)) : ('WARP: ' + _t('t.err-gen')), !!(j && j.ok));
+      warpRender(j || {});
+      loadState(true);
+    });
+  }
+  function warpProbe() {
+    if (WARP_PROBE_BUSY) return toast(_t('svc.diag.running'), false);
+    WARP_PROBE_BUSY = true;
+    toast(_t('w.check-ru') + ': WARP...', true);
+    postJSON('/api/warp/probe', {}).then(function () {
+      setTimeout(function () {
+        getJSON('/api/warp').then(function (w) {
+          warpRender(w || {});
+          var ok = w && w.egress && w.egress !== '-';
+          toast(ok ? (_t('status.ok') + ': ' + w.egress) : ('WARP: ' + ((w && w.reason) || _t('t.err-gen'))), !!ok);
+          WARP_PROBE_BUSY = false;
+        }).catch(function () { WARP_PROBE_BUSY = false; });
+      }, 18000);
+    }).catch(function () { WARP_PROBE_BUSY = false; });
+  }
+  function warpClear() {
+    if (!window.confirm('WARP?')) return;
+    postJSON('/api/warp/clear', {}).then(function (j) {
+      toast(j && j.ok ? _t('t.action-ok') : ('WARP: ' + ((j && j.error) || _t('t.err-gen'))), !!(j && j.ok));
+      loadState(true);
+    });
   }
 
-  /* ============ A-120/A-121/A-122/A-123 «Кот-диспетчер»: Сервис ============ */
-  function svcLogBox(id, lines, emptyKey) {
-    var box = $(id);
-    if (!box) return;
-    box.innerHTML = (lines && lines.length)
-      ? lines.map(function (x) { return esc((x.ts ? fmtDate(x.ts) + ' · ' : '') + (x.msg || '')); }).join('\n')
-      : _t(emptyKey);
-    box.scrollTop = box.scrollHeight;
-  }
-  function svcSelectSet(id, value) {
-    var sel = $(id);
-    if (!sel || value == null) return;
-    var want = String(value);
-    for (var i = 0; i < sel.options.length; i++) {
-      if (sel.options[i].value === want) { sel.value = want; return; }
+  var MASQUE_FETCH_BUSY = false;
+  function masqueRender(m) {
+    m = m || {};
+    var v = view('masque');
+    if (!v) return;
+    var cfgs = (m.configs && m.configs.length) ? m.configs : [];
+    var cur = String(m.name || '');
+    var cards = qa('.bento > .card', v);
+    if (cards[0]) {
+      q('.stat-value', cards[0]).textContent = m.enabled === false ? _t('status.stopped') : _t('status.online');
+      q('.stat-sub', cards[0]).textContent = (cur || _t('k.empty')) + (m.uptime ? ' · ' + fmtTs(m.uptime) : '');
     }
-  }
-  function renderFailover(j) {
-    j = j || {};
-    var cb = $('svc-fo-on');
-    if (cb) cb.checked = !!j.enabled;
-    svcSelectSet('svc-fo-interval', j.interval_s);
-    var badge = $('fo-state');
-    if (badge) {
-      if (j.held) { badge.className = 'badge warn'; badge.textContent = _t('svc.fo.held'); }
-      else {
-        badge.className = 'badge ' + (j.enabled ? 'on' : 'off');
-        badge.textContent = j.enabled ? _t('status.enabled') : _t('status.disabled');
-      }
+    if (cards[1]) {
+      q('.stat-value', cards[1]).textContent = mask(m.endpoint || '—', 24);
+      q('.stat-sub', cards[1]).textContent = 'MASQUE / HTTP3';
     }
-    var dec = $('fo-decision');
-    if (dec) {
-      var ch = (j.decision && j.decision.channel) || '';
-      var label = ch === 'vless' ? _t('svc.fo.vless')
-        : ch === 'reserve' ? _t('svc.fo.reserve')
-        : ch === 'direct' ? _t('svc.fo.direct') : '—';
-      if (j.held && j.hold_left_s) label += ' · ' + _t('svc.fo.held') + ' ' + Math.ceil(j.hold_left_s / 60) + ' мин';
-      dec.textContent = label;
+    if (cards[2]) {
+      q('.stat-value', cards[2]).textContent = (m.egress && m.egress !== '-') ? m.egress : '–';
+      q('.stat-sub', cards[2]).textContent = m.egress_ts ? fmtDate(m.egress_ts) : _t('check.idle');
     }
-    svcLogBox('svc-fo-log', j.log, 'svc.fo.empty');
-  }
-  function renderNotify(j) {
-    j = j || {};
-    var cb = $('svc-nt-on');
-    if (cb) cb.checked = !!j.enabled;
-    var badge = $('nt-state');
-    if (badge) {
-      if (!j.configured) { badge.className = 'badge warn'; badge.textContent = _t('svc.nt.unconf'); }
-      else {
-        badge.className = 'badge ' + (j.enabled ? 'on' : 'off');
-        badge.textContent = j.enabled ? _t('status.enabled') : _t('status.disabled');
-      }
-    }
-    svcLogBox('svc-nt-log', j.log, 'svc.nt.empty');
-  }
-  function renderAbackup(j) {
-    j = j || {};
-    var cb = $('svc-ab-on');
-    if (cb) cb.checked = !!j.enabled;
-    svcSelectSet('svc-ab-interval', j.interval_h);
-    svcSelectSet('svc-ab-keep', j.keep);
-    var badge = $('ab-state');
-    if (badge) {
-      badge.className = 'badge ' + (j.enabled ? 'on' : 'off');
-      badge.textContent = j.enabled ? _t('status.enabled') : _t('status.disabled');
-    }
-    var next = $('ab-next');
-    if (next) next.textContent = j.next_ts ? fmtDate(j.next_ts) : '—';
-    var sel = $('svc-ab-file');
-    if (sel) {
-      var files = Array.isArray(j.files) ? j.files : [];
-      var keep = sel.value;
-      sel.innerHTML = files.map(function (f) {
-        return '<option value="' + esc(f.name) + '">' + esc(f.name) + ' · ' + Math.round((f.bytes || 0) / 1024) + ' КБ</option>';
+    var rows = bodyOf('masque');
+    if (rows) {
+      if (!cfgs.length) rows.innerHTML = emptyRow(4, _t('k.empty'));
+      else rows.innerHTML = cfgs.map(function (c) {
+        return '<tr><td><code>' + esc(c.name || '?') + '</code>' + (c.active ? ' 🐱' : '') + '</td>'
+          + '<td class="mono">' + esc(c.endpoint || '—') + '</td>'
+          + '<td>' + badgeHtml(c.active ? _t('status.active') : _t('status.ok'), c.active ? 'ok' : 'info') + '</td>'
+          + '<td>' + (c.active ? '' :
+              '<button class="btn sm" data-act="masque-select" data-name2="' + esc(c.name || '') + '">' + esc(_t('k.set-active')) + '</button> ')
+          + '<button class="btn sm" data-act="masque-probe-one" data-name2="' + esc(c.name || '') + '">' + esc(_t('w.check-ru')) + '</button> '
+          + '<button class="btn sm danger" data-act="masque-remove-one" data-name2="' + esc(c.name || '') + '">🗑</button>'
+          + '</td></tr>';
       }).join('');
-      if (keep) svcSelectSet('svc-ab-file', keep);
     }
-    svcLogBox('svc-ab-log', j.log, 'svc.ab.empty');
+    ensureInput('masque-file', { tab: 'masque', type: 'file' });
+    ensureInput('masque-name', { tab: 'masque', placeholder: 'masque-config' });
   }
-  function svcFailoverSave() {
-    var on = !!(($('svc-fo-on') || {}).checked);
-    var sel = $('svc-fo-interval');
-    var iv = parseInt((sel && sel.value) || '60', 10);
-    if (!isFinite(iv)) iv = 60;
-    postJSON('/api/failover/save', { enabled: on, interval_s: iv }).then(function (j) {
-      toast((j && j.ok) ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
-      if (j && j.failover) renderFailover(j.failover);
+  function masqueUpload() { var i = $('masque-file'); if (i) { i.value = ''; i.click(); } }
+  function masqueOnFile() {
+    var f = ($('masque-file') || {}).files && $('masque-file').files[0];
+    if (!f) return;
+    if (f.size > 262144) return toast(_t('svc.backup.big'), false);
+    var rd = new FileReader();
+    rd.onload = function () {
+      postJSON('/api/masque/upload', { config: String(rd.result || ''), name: (($('masque-name') || {}).value || '').trim() })
+        .then(function (j) {
+          if (j && j.configs) masqueRender(j);
+          toast(j && j.ok ? _t('status.ok') : ('MASQUE: ' + ((j && j.error) || _t('t.err-gen'))), !!(j && j.ok));
+        });
+    };
+    rd.readAsText(f);
+  }
+  function masqueFetch() {
+    if (MASQUE_FETCH_BUSY) return toast(_t('svc.diag.running'), false);
+    MASQUE_FETCH_BUSY = true;
+    toast('MASQUE: ' + _t('svc.diag.running') + '…', true);
+    postJSON('/api/masque/fetch', {}).then(function (j) {
+      MASQUE_FETCH_BUSY = false;
+      if (j && j.configs) masqueRender(j);
+      toast(j && j.ok ? ('MASQUE: ' + (j.egress || _t('status.ok'))) : ('MASQUE: ' + ((j && j.error) || _t('t.err-gen'))), !!(j && j.ok));
+    }).catch(function () { MASQUE_FETCH_BUSY = false; });
+  }
+  function masqueCreate() {
+    if (MASQUE_FETCH_BUSY) return toast(_t('svc.diag.running'), false);
+    MASQUE_FETCH_BUSY = true;
+    toast('MASQUE: ' + _t('svc.diag.running') + '…', true);
+    postJSON('/api/masque/create', {}).then(function (j) {
+      MASQUE_FETCH_BUSY = false;
+      if (j && j.configs) masqueRender(j);
+      toast(j && j.ok ? ('MASQUE: ' + (j.egress || _t('status.ok'))) : ('MASQUE: ' + ((j && j.error) || _t('t.err-gen'))), !!(j && j.ok));
+    }).catch(function () { MASQUE_FETCH_BUSY = false; });
+  }
+  function masqueSelect(name) {
+    if (!name) return toast(_t('inv.need'), false);
+    postJSON('/api/masque/select', { name: String(name) }).then(function (j) {
+      if (j && j.configs) masqueRender(j);
+      toast(j && j.ok ? _t('status.ok') : ('MASQUE: ' + _t('t.err-gen')), !!(j && j.ok));
     });
   }
-  function svcFailoverRun() {
-    postJSON('/api/failover/run', {}).then(function (j) {
-      toast((j && j.ok) ? _t('svc.fo.run') : ((j && j.error) || (j && j.msg) || _t('t.err-gen')), !!(j && j.ok));
-      loadService();
+  function masqueApply() {
+    postJSON('/api/masque/apply', {}).then(function (j) {
+      if (j && j.configs) masqueRender(j);
+      toast(j && j.ok ? _t('t.action-ok') : ('MASQUE: ' + _t('t.err-gen')), !!(j && j.ok));
     });
   }
-  function svcNotifySave() {
-    var on = !!(($('svc-nt-on') || {}).checked);
-    var body = { enabled: on };
-    // Пустое поле = оставить прежнее значение: токен сервер не отдаёт,
-    // и затирать его пустой строкой при каждом сохранении нельзя.
-    var tok = (($('svc-nt-token') || {}).value || '').trim();
-    var chat = (($('svc-nt-chat') || {}).value || '').trim();
-    if (tok) body.token = tok;
-    if (chat) body.chat = chat;
-    postJSON('/api/notify/save', body).then(function (j) {
-      toast((j && j.ok) ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
-      if (j && j.ok) {
-        var t = $('svc-nt-token'); if (t) t.value = '';
-        if (j.notify) renderNotify(j.notify);
-      }
+  function masqueProbeOne(name) {
+    if (!name) {
+      var cs = (V.S && V.S.masque && V.S.masque.configs) || [];
+      var c = cs.filter(function (x) { return x.active; })[0] || cs[0];
+      name = c ? c.name : '';
+    }
+    if (!name) return toast(_t('inv.need'), false);
+    postJSON('/api/masque/probe', { name: String(name) }).then(function () {
+      getJSON('/api/masque').then(function (m) {
+        if (m && m.configs) masqueRender(m);
+        var ok = m && m.egress && m.egress !== '-';
+        toast(ok ? ('MASQUE · ' + m.egress) : ('MASQUE: ' + _t('t.err-gen')), !!ok);
+      });
     });
   }
-  function svcNotifyTest() {
-    postJSON('/api/notify/test', {}).then(function (j) {
-      toast((j && j.ok) ? _t('svc.nt.test-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-      loadService();
+  function masqueRemoveOne(name) {
+    if (!name) return toast(_t('inv.need'), false);
+    postJSON('/api/masque/remove', { name: String(name) }).then(function (j) {
+      if (j && j.configs) masqueRender(j);
+      toast(j && j.ok ? _t('t.action-ok') : ('MASQUE: ' + _t('t.err-gen')), !!(j && j.ok));
+    });
+  }
+  function masqueClear() {
+    postJSON('/api/masque/clear', {}).then(function (j) {
+      if (j && j.configs) masqueRender(j);
+      toast(j && j.ok ? _t('t.action-ok') : ('MASQUE: ' + _t('t.err-gen')), !!(j && j.ok));
+    });
+  }
+  function masqueToggle() {
+    var next = !(V.S && (V.S.masque_enabled || (V.S.masque && V.S.masque.enabled)));
+    postJSON('/api/masque/enable', { enabled: next }).then(function (j) {
+      if (j && j.configs) masqueRender(j);
+      toast(j && j.ok ? (next ? _t('status.enabled') : _t('status.disabled')) : ('MASQUE: ' + _t('t.err-gen')), !!(j && j.ok));
+      loadState(true);
+    });
+  }
+
+  /* ================= DEVICES / CONNECT ================= */
+  function renderDevices(S) {
+    var v = view('devices');
+    if (!v) return;
+    var dv = S.devices || {};
+    var ds = (Array.isArray(dv) ? dv : Object.keys(dv).map(function (ip) {
+      var d = dv[ip] || {}; d.ip = ip; return d;
+    }));
+    var first = q('.device', v);
+    var box = first ? first.parentNode : q('div[style]', v);
+    if (!box) return;
+    if (!ds.length) { box.innerHTML = '<div class="card">' + esc(_t('d.empty')) + '</div>'; return; }
+    var icons = ['💻', '📱', '🖥️', '📺', '🌐'];
+    box.innerHTML = ds.map(function (d, i) {
+      var up = d.on || d.status === 'online' || d.connected;
+      return '<div class="device"><div class="device-icon">' + icons[i % icons.length] + '</div>'
+        + '<div style="flex:1"><div class="device-name">' + esc(d.name || d.id || '—') + '</div>'
+        + '<div class="device-meta">' + esc(d.ip || d.address || '—') + (d.conn ? ' · ' + esc(d.conn) : '')
+        + (d.download ? ' · ↓' + esc(fmtB(d.download)) : '') + '</div></div>'
+        + badgeHtml(up ? _t('status.online') : _t('status.off'), up ? 'ok' : 'warn') + '</div>';
+    }).join('');
+  }
+  function renderConnect(S) {
+    var v = view('connect');
+    if (!v) return;
+    var x = S.vless_ext || {};
+    var inputs = qa('.field input', v);
+    if (inputs[0]) inputs[0].value = x.port != null ? String(x.port) : '–';
+    if (inputs[1]) inputs[1].value = (x.configured ? _t('status.enabled') : _t('status.disabled'))
+      + (x.link ? ' · ' + _t('status.online') : '');
+    if (inputs[2]) inputs[2].value = mask(x.uuid || '—', 18);
+    var link = x.link || '';
+    ensureInput('cx-link', { tab: 'connect', value: link });
+    setVal('cx-link', link);
+    var qr = q('.qr', v);
+    if (qr) { if (!qrRender(qr, link)) { /* QR недоступен — текст ссылки остаётся в поле */ } }
+  }
+  function vlessToggle() {
+    var x = (V.S && V.S.vless_ext) || {};
+    postJSON('/api/vless/enable', { enabled: !x.enabled }).then(function (j) {
+      toast(j && j.ok ? _t('status.enabled') : ('VLESS: ' + _t('t.err-gen')), !!(j && j.ok));
+      loadState(true);
     });
   }
   function svcExport() {
-    var sel = $('svc-export-format');
-    var fmt = (sel && sel.value) || 'v2rayn';
+    var fmt = 'v2rayn';
     getJSON('/api/export/client?format=' + encodeURIComponent(fmt)).then(function (j) {
       if (!j || !j.ok) { toast((j && j.error) || _t('t.err-gen'), false); return; }
       V.EXP = j;
-      var out = $('svc-export-out');
-      if (out) { out.textContent = j.content + '\n\n# ' + (j.note || ''); out.scrollTop = 0; }
-      qrRender($('svc-export-qr'), j.link, 3);
+      var blob = new Blob([String(j.content || '')], { type: 'text/plain;charset=utf-8' });
+      downloadBlob(blob, 'aurora-client-' + fmt + (fmt === 'singbox' ? '.json' : fmt === 'clash' ? '.yaml' : '.txt'));
       toast(_t('svc.exp.ok'), true);
     });
   }
   function svcExportCopy() {
     if (!V.EXP || !V.EXP.content) { toast(_t('svc.exp.nothing'), false); return; }
-    var val = V.EXP.content;
-    var done = function () { toast(_t('svc.exp.copied'), true); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(val).then(done).catch(function () { legacyCopy(val, done); });
-    } else { legacyCopy(val, done); }
+    copyText(V.EXP.content);
+    toast(_t('svc.exp.copied'), true);
   }
-  function svcAbackupSave() {
-    var on = !!(($('svc-ab-on') || {}).checked);
-    var iv = parseInt((($('svc-ab-interval') || {}).value) || '24', 10);
-    var keep = parseInt((($('svc-ab-keep') || {}).value) || '7', 10);
-    if (!isFinite(iv)) iv = 24;
-    if (!isFinite(keep)) keep = 7;
-    var body = { enabled: on, interval_h: iv, keep: keep };
-    var p = (($('svc-ab-pass') || {}).value || '');
-    if (p) {
-      if (p.length < 8) { toast(_t('svc.backup.pass-err'), false); return; }
-      body.password = p;
+
+  /* ================= RU SEGMENT ================= */
+  function renderRu(S) {
+    var v = view('rusegment');
+    if (!v) return;
+    var ru = (S && S.rusegment) || V.RU || {};
+    var boxes = qa('input[type="checkbox"]', v);
+    var regions = S.regions || [];
+    var picked = S.segment_regions || ['ru'];
+    boxes.forEach(function (b, i) {
+      var r = regions[i];
+      if (r) {
+        b.value = r.id;
+        var lb = b.parentNode;
+        if (lb && lb.lastChild) lb.lastChild.nodeValue = ' ' + (r.title || r.id) + ' ';
+        b.checked = picked.indexOf(r.id) !== -1;
+      }
+    });
+    var ta = q('textarea', v);
+    if (ta) {
+      var custom = S.segment_custom || (S.bypass_domains || []).join('\n');
+      if (custom) ta.value = custom;
     }
-    postJSON('/api/autobackup/save', body).then(function (j) {
-      toast((j && j.ok) ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
-      if (j && j.ok) {
-        var el = $('svc-ab-pass'); if (el) el.value = '';
-        if (j.autobackup) renderAbackup(j.autobackup);
-      }
-    });
+    var badges = qa('.badge', v);
+    var items = ru.results || [];
+    var ok = items.filter(function (r) { return _ruOk(r); }).length;
+    if (badges[0]) { badges[0].textContent = items.length ? (ok === items.length ? _t('ru.all') : _t('ru.partial')) : _t('check.idle'); badges[0].className = 'badge ' + (ok === items.length && items.length ? 'ok' : 'info'); }
+    if (badges[1]) { badges[1].textContent = items.length ? (items.length + ' ' + _t('th.domain')) : '0 ' + _t('th.domain'); badges[1].className = 'badge info'; }
   }
-  function svcAbackupRun() {
-    postJSON('/api/autobackup/run', {}).then(function (j) {
-      toast((j && j.ok) ? _t('svc.backup.export-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-      loadService();
-    });
-  }
-  function svcAbackupDownload() {
-    var sel = $('svc-ab-file');
-    var name = (sel && sel.value) || '';
-    if (!name) { toast(_t('svc.ab.no-file'), false); return; }
-    fetch('/api/autobackup/download', {
-      method: 'POST', headers: authHdr(), body: JSON.stringify({ name: name })
-    }).then(function (r) {
-      if (!r.ok) {
-        return r.text().then(function (txt) {
-          var e = {};
-          try { e = JSON.parse(txt); } catch (x) { }
-          throw new Error((e && e.error) || ('HTTP ' + r.status));
-        });
-      }
-      return r.blob().then(function (blob) {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click();
-        setTimeout(function () {
-          URL.revokeObjectURL(url);
-          if (a.parentNode) a.parentNode.removeChild(a);
-        }, 200);
-      });
-    }).then(function () {
-      toast(_t('svc.ab.dl-ok'), true);
-    }).catch(function (e) {
-      toast(String((e && e.message) || e), false);
-    });
-  }
+  function renderRegions(S) { renderRu(S); }
 
-  /* ================= NAV ================= */
-  var TABS = {};
-  var TB_META = {};
-  function navTo(t) {
-    CFG.tab = t;
-    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (s) { s.classList.remove('show'); });
-    var tab = $('t-' + t);
-    if (tab) tab.classList.add('show');
-    Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
-      b.classList.toggle('on', b.getAttribute('data-t') === t);
-    });
-    var meta = TB_META[t] || { ic: '📊', lb: 'Обзор' };
-    $('tb-icon').textContent = meta.ic;
-    $('tb-name').textContent = meta.lb;
-    var side = $('side');
-    if (side && side.classList.contains('open')) side.classList.remove('open');
-    loadTab(t);
+  /* ================= TG-WS ================= */
+  function loadTG() {
+    getJSON('/api/tgws/status').then(function (j) {
+      j = j || {};
+      V.TG = j;
+      var v = view('tgws');
+      if (!v) return;
+      var cards = qa('.bento > .card', v);
+      if (cards[0]) {
+        q('.stat-value', cards[0]).textContent = j.running ? _t('status.online') : _t('status.stopped');
+        q('.stat-sub', cards[0]).textContent = ':' + fmtNum(j.port || 443);
+      }
+      if (cards[1]) {
+        q('.stat-value', cards[1]).textContent = j.secret_ok ? mask(j.secret || '••••••••', 8) : '–';
+        q('.stat-sub', cards[1]).textContent = j.secret_ok ? _t('c.secret-hint') : _t('status.noip');
+      }
+      if (cards[2]) {
+        q('.stat-value', cards[2]).textContent = fmtNum(j.conns != null ? j.conns : (j.clients || 0));
+        q('.stat-sub', cards[2]).textContent = _t('dev.conn');
+      }
+      if (cards[3]) {
+        q('.stat-value', cards[3]).textContent = ':' + fmtNum(j.port || 443);
+        q('.stat-sub', cards[3]).textContent = 'TLS · WS';
+      }
+      var link = j.link || '';
+      var allCards = qa('.card', v);
+      var lastCard = allCards[allCards.length - 1];
+      var lb = lastCard && q('.mono', lastCard);
+      if (lb) lb.textContent = link || _t('c.qr-na');
+      ensureInput('tg-link', { tab: 'tgws', value: link });
+      setVal('tg-link', link);
+      ensureInput('tg-secret', { tab: 'tgws', value: j.secret || '' });
+      setVal('tg-secret', j.secret || '');
+      var btn = qa('button', v).filter(function (b) { return b.getAttribute('data-act') === 'tg-toggle'; })[0];
+      if (btn) btn.textContent = j.enabled === false ? '▶ ' + _t('status.enabled') : '⏹ ' + _t('status.disabled');
+    }).catch(function () { toast(_t('t.err'), false); });
   }
-  function initTabMeta() {
-    Array.prototype.forEach.call(document.querySelectorAll('#nav button[data-t]'), function (b) {
-      var t = b.getAttribute('data-t');
-      TB_META[t] = { ic: (b.querySelector('.ic') || {}).textContent || '', lb: (b.querySelector('.lb') || {}).textContent || t };
-    });
-  }
-  function loadTab(t) {
-    if (t === 'logs') loadLog();
-    if (t === 'update' || t === 'versions') { loadUpdate(); if (t === 'versions') loadVersions(); }
-    if (t.indexOf('mesh') === 0 || t === 'mesh-topo' || t === 'mesh-routes') { loadMesh(); if (t === 'mesh-routes') loadRoutes(); }
-    if (t === 'settings') loadSettings();
-    if (t === 'security') loadSecurity();
-    if (t === 'tgws') loadTG();
-    if (t === 'service') loadService();
-  }
-
-  /* A-105: подсказка «нужен токен» вместо молчаливого отказа */
-  function secErr(j, fallback) {
-    var e = (j && (j.error || j.msg)) || fallback || _t('t.err-gen');
-    if (/401|403|token|токен|unauthorized/i.test(String(e))) return _t('sec.tok-hint') + ' (' + e + ')';
-    return String(e);
-  }
-  /* ================= ACTIONS (window globals) ================= */
-  window.navTo = navTo;
-  window.setLang = setLang;
-  window.toast = toast;
-  window.setActive = function (tag) {
-    postJSON('/api/keys/active', { tag: tag }).then(function (j) {
-      toast((j && j.ok) ? 'Ключ ' + tag + ' активен 🐾' : ((j && j.error) || 'Не удалось активировать'), !!(j && j.ok));
-      loadState(true);
-    });
-  };
-  window.keyAdd = function () {
-    var v = ($('keyuri').value || '').trim();
-    if (!/^vless:\/\//i.test(v)) { toast(_t('k.need-vless'), false); return; }
-    postJSON('/api/keys/add', { uri: v }).then(function (j) {
-      toast((j && j.ok) ? _t('k.add-ok') : ((j && j.error) || _t('k.add-err')), !!(j && j.ok));
-      if (j && j.ok) { $('keyuri').value = ''; loadState(true); }
-    });
-  };
-  window.keyClean = function () {
-    postJSON('/api/keys/cleanup', {}).then(function (j) {
-      toast((j && j.ok) ? _t('k.clean-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-      loadState(true);
-    });
-  };
-  window.cxCopy = function () {
-    var l = $('cx-link').value;
-    if (!l) { toast(_t('copy.link-na'), false); return; }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(function () { toast(_t('copy.link-ok'), true); });
-    else { l.select(); document.execCommand('copy'); toast(_t('copy.link-ok'), true); }
-  };
-  window.ruCheck = function () {
-    postJSON('/api/rusegment/check', {}).then(function (j) {
-      if (j && j.rows) V.RU = j;
-      else V.RU = j;
-      renderRu(V.S || {});
-      toast((j && (j.ok || j.done)) ? _t('ru.done') : _t('ru.run'), true);
-      setTimeout(function () { getJSON('/api/state').then(function (st) { if (st && st.rusegment) { V.RU = st.rusegment; renderRu(st); } }); }, 2500);
-    });
-  };
-  window.ruToggleFail = function () {
-    CFG.ruFailOnly = !CFG.ruFailOnly;
-    var b = $('ru-failonly');
-    b.classList.toggle('primary', CFG.ruFailOnly);
-    b.textContent = CFG.ruFailOnly ? _t('ru.failonly-on') : _t('ru.failonly');
-    renderRu(V.S || {});
-  };
-  window.regionsSave = function () {
-    var sel = $('rg-sel');
-    var picked = [];
-    if (sel) Array.prototype.forEach.call(sel.options, function (o) { if (o.selected) picked.push(o.value); });
-    postJSON('/api/rusegment/region', {
-      regions: picked.length ? picked : ['ru'],
-      custom: ($('rg-custom') && $('rg-custom').value || '').trim()
-    }).then(function (j) {
-      toast((j && j.ok) ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
-      if (j && j.ok) loadState(true);
-    });
-  };
-  window.tgRestart = function () {
+  function tgRestart() {
     postJSON('/api/tgws/restart', {}).then(function (j) {
-      toast((j && j.ok) ? _t('tg.restarted') : ((j && j.error) || _t('tg.restart-err')), !!(j && j.ok));
+      toast(j && j.ok ? _t('tg.restarted') : ((j && j.error) || _t('tg.restart-err')), !!(j && j.ok));
       setTimeout(loadTG, 1500);
     });
-  };
-  window.meshJoin = function () {
-    var v = ($('mesh-invite').value || '').trim();
+  }
+  function tgToggle() {
+    var next = !(V.TG && V.TG.enabled === false);
+    postJSON('/api/tgws/enable', { enabled: next }).then(function (j) {
+      toast(j && j.ok ? (next ? _t('status.enabled') : _t('status.disabled')) : ('TG-WS: ' + _t('t.err-gen')), !!(j && j.ok));
+      loadTG();
+      loadState(true);
+    });
+  }
+  function tgCopy(which) {
+    var src = which === 'secret' ? $('tg-secret') : $('tg-link');
+    copyText(src && (which === 'secret' ? src.value : src.value));
+  }
+
+  /* ================= MESH ================= */
+  function loadMesh() {
+    getJSON('/api/mesh').then(function (j) {
+      if (!j) return;
+      V.MESH = j;
+      renderMesh(j);
+    });
+  }
+  function renderMesh(j) {
+    var nodes = (j.nodes || []).slice();
+    var hub = nodes.filter(function (n) { return n.role === 'hub' || n.id === 'hub' || n.self; })[0];
+    var vj = view('mesh-join');
+    if (vj) {
+      var code = q('.card .mono', vj);
+      if (code) code.textContent = j.invite || ((hub && (hub.id || hub.name)) || '—');
+      var rows = bodyOf('mesh-join');
+      if (rows) {
+        rows.innerHTML = nodes.length ? nodes.map(function (n) {
+          var on = n.status === 'online' || n.on || n.ok === true;
+          return '<tr><td>' + esc(n.name || n.id || '—') + '</td>'
+            + '<td class="mono">' + esc(n.host || n.address || n.ip || '—') + '</td>'
+            + '<td>' + esc(n.role || _t('mesh.member')) + '</td>'
+            + '<td class="mono">' + (n.ping_ms ? Math.round(n.ping_ms) + ' мс' : '–') + '</td>'
+            + '<td>' + badgeHtml(on ? _t('status.online') : _t('status.off'), on ? 'ok' : 'warn')
+            + ' <button class="btn sm ghost" data-act="nav" data-tab="mesh-routes">🧭</button></td></tr>';
+        }).join('') : emptyRow(5, _t('mesh.no-nodes'));
+      }
+    }
+    var vt = view('mesh-topo');
+    if (vt) {
+      var svg = q('svg', vt);
+      if (svg) {
+        var cx = 350, cy = 190, R = 145;
+        var others = nodes.filter(function (n) { return !(n.role === 'hub' || n.id === 'hub' || n.self); }).slice(0, 8);
+        var h = '<defs><linearGradient id="gNode" x1="0" y1="0" x2="1" y2="1">'
+          + '<stop offset="0%" stop-color="#6366f1"/><stop offset="50%" stop-color="#a855f7"/>'
+          + '<stop offset="100%" stop-color="#ec4899"/></linearGradient></defs>';
+        others.forEach(function (n, i) {
+          var a = -Math.PI / 2 + (i / Math.max(others.length, 1)) * 2 * Math.PI;
+          var x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
+          var on = n.status === 'online' || n.on || n.ok === true;
+          h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1)
+            + '" stroke="#e4e4e9" stroke-width="2"/>';
+          h += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="26" fill="#fff" stroke="'
+            + (on ? '#10b981' : '#f59e0b') + '" stroke-width="1.5"/>';
+          h += '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#0e0e11">'
+            + esc((n.name || n.id || _t('mesh.node')).substr(0, 12)) + '</text>';
+        });
+        h += '<circle cx="' + cx + '" cy="' + cy + '" r="34" fill="url(#gNode)"/>';
+        h += '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">THIS</text>';
+        svg.innerHTML = h;
+      }
+      var legend = qa('.card + div span', vt);
+      var onCount = nodes.filter(function (n) { return n.status === 'online' || n.on || n.ok === true; }).length;
+      // Легенда: всегда пересоздаём содержимое — последний узел может быть
+      // элементом-точкой без текстового потомка (старый код падал тут).
+      function paintLegend(el, text, color) {
+        el.textContent = '';
+        var dot = document.createElement('i');
+        dot.className = 'mesh-dot';
+        dot.style.cssText = 'display:inline-block;width:8px;height:8px;border-radius:50%;'
+          + 'background:' + color + ';margin-right:6px';
+        el.appendChild(dot);
+        el.appendChild(document.createTextNode(text));
+      }
+      if (legend[0]) paintLegend(legend[0], _t('status.online') + ' · ' + onCount, 'var(--success)');
+      if (legend[1]) paintLegend(legend[1], _t('status.off') + ' · ' + (nodes.length - onCount), 'var(--warn)');
+    }
+    var wr = view('mesh-routes');
+    if (wr) {
+      var rows2 = bodyOf('mesh-routes');
+      if (rows2) {
+        var rr = (V.ROUTES && V.ROUTES.rows) || [];
+        rows2.innerHTML = rr.length ? rr.map(function (r, i) {
+          return '<tr><td><code>' + esc(r.what || r.match || '—') + '</code></td>'
+            + '<td class="mono">' + esc(r.target || r.tag || '—') + '</td>'
+            + '<td class="mono">' + esc(String(r.priority != null ? r.priority : (i + 1) * 10)) + '</td>'
+            + '<td></td></tr>';
+        }).join('') : emptyRow(4, _t('routes.empty'));
+        qa('tr', rows2).forEach(function (tr, i) {
+          if (!rr[i]) return;
+          var del = mkBtn('toast', _t('btn.logout'), 'danger', { 'data-msg': _t('t.action-ok') });
+          del.addEventListener('click', function () {
+            var rows = ((V.ROUTES && V.ROUTES.rows) || []).slice();
+            rows.splice(i, 1);
+            postJSON('/api/routes/custom/save', { routes: rows }).then(function (res) {
+              toast(res && res.ok ? _t('set.saved') : _t('set.save-err'), !!(res && res.ok));
+              loadRoutes();
+            });
+          });
+          tr.lastElementChild.appendChild(del);
+        });
+      }
+    }
+    ensureInput('mesh-invite', { tab: 'mesh-join', placeholder: 'aurora://invite?…' });
+    ensureInput('meshid', { tab: 'mesh-join', value: j.invite || '' });
+  }
+  function loadRoutes() {
+    getJSON('/api/routes').then(function (j) {
+      V.ROUTES = j || {};
+      renderMesh(V.MESH || { nodes: [] });
+      var v = view('mesh-routes');
+      if (!v) return;
+      var inputs = qa('.field input, .field select', v);
+      if (inputs[0]) inputs[0].placeholder = _t('mrt.hint');
+    });
+  }
+  function meshJoin() {
+    var v = ($('mesh-invite') || {}).value || '';
+    v = v.trim();
     if (!v) { toast(_t('inv.need'), false); return; }
-    if (v.indexOf('aurora://invite?') !== 0) { toast(_t('inv.bad'), false); return; }
+    if (v.indexOf('aurora://') !== 0) { toast(_t('inv.bad'), false); return; }
     postJSON('/api/mesh/join', { invite: v, name: '', region: '' }).then(function (j) {
-      toast((j && j.ok) ? _t('inv.add-ok') : ((j && j.error) || _t('inv.add-err')), !!(j && j.ok));
+      toast(j && j.ok ? _t('inv.add-ok') : ((j && j.error) || _t('inv.add-err')), !!(j && j.ok));
       loadMesh(); loadState(true);
     });
-  };
-  window.meshLeave = function () {
+  }
+  function meshLeave() {
     var nodes = (V.MESH && V.MESH.nodes) || [];
     var others = nodes.filter(function (n) { return !(n.role === 'hub' || n.id === 'hub' || n.self); });
     if (!others.length) { toast(_t('inv.leave-none'), false); return; }
@@ -2573,276 +2038,745 @@ function loadTG() {
         }
       });
     });
-  };
-  window.meshRegen = function () {
+  }
+  function meshRegen() {
     postJSON('/api/mesh/regenerate', {}).then(function (j) {
-      toast((j && j.ok) ? _t('inv.regen-ok') : ((j && (j.error || j.invite)) ? 'Invite: ' + (j.invite || j.error) : _t('inv.regen-err')), !!j);
+      toast(j && j.ok ? _t('inv.regen-ok') : ((j && (j.error || j.invite)) || _t('inv.regen-err')), !!(j && j.ok));
       loadMesh();
     });
-  };
-  window.meshRefresh = function () { loadMesh(); toast(_t('inv.topology'), true); };
-  window.inviteCopy = function () {
-    var v = $('meshid').value || (V.MESH && V.MESH.invite) || '';
+  }
+  function meshRefresh() { loadMesh(); loadRoutes(); toast(_t('inv.topology'), true); }
+  function inviteCopy() {
+    var v = $('meshid') && $('meshid').value || (V.MESH && V.MESH.invite) || '';
     if (!v) { toast(_t('inv.empty'), false); return; }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function () { toast(_t('inv.copy-ok'), true); });
-    else toast(_t('inv.copy-ok'), true);
-  };
-  window.settingsSave = function () {
-    var nm = ($('set-name').value || '').trim();
-    postJSON('/api/settings/save', { server_name: nm }).then(function (j) {
-      toast((j && j.ok) ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+    copyText(v);
+    toast(_t('inv.copy-ok'), true);
+  }
+  function routesSave() {
+    var v = view('mesh-routes');
+    var inputs = qa('.field input, .field select', v || document);
+    var what = inputs[0] ? inputs[0].value.trim() : '';
+    var via = inputs[1] ? inputs[1].value : 'direct';
+    if (!what) { toast(_t('inv.need'), false); return; }
+    var rows = ((V.ROUTES && V.ROUTES.rows) || []).slice();
+    rows.push({ what: what, target: via, kind: 'static', status: 'active' });
+    postJSON('/api/routes/custom/save', { routes: rows }).then(function (j) {
+      toast(j && j.ok ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+      if (j && j.ok) { V.ROUTES = j; loadRoutes(); }
+    });
+  }
+
+  /* ================= UPDATE / VERSIONS ================= */
+  function paintUpdate(j) {
+    j = j || {};
+    if (j) V.UPD = j;
+    var avail = !!(j.update === true || (j.latest && j.current && j.latest !== j.current));
+    var s = j.state || '';
+    var stateText = _t('upd.cur');
+    var stateCls = 'grad';
+    if (s === 'error') { stateText = _t('upd.err'); stateCls = 'err'; }
+    else if (s === 'applying' || s === 'checking') { stateText = _t('upd.now'); stateCls = 'warn'; }
+    else if (avail) { stateText = _t('upd.avail'); stateCls = 'grad'; }
+    var msgText = j.msg || (s === 'error' ? _t('upd.err-hint') : (avail ? _t('upd.msg-avail') : _t('upd.msg-cur')));
+    var v = view('update');
+    if (v) {
+      var vs = qa('.stat-value.mono', v);
+      if (vs[0]) vs[0].textContent = j.current || '2.0.0';
+      if (vs[1]) vs[1].textContent = j.latest || j.current || '2.0.0';
+      var b = q('.badge.grad', v);
+      if (b) { b.textContent = stateText; b.className = 'badge ' + stateCls; }
+      var pr = q('.progress > div', v);
+      if (pr) pr.style.width = (s === 'applying' ? '45%' : '100%');
+      var cards = qa('.bento > .card', v);
+      if (cards[0]) {
+        var fp = q('.mono', cards[0]);
+        if (fp) fp.textContent = j.fingerprint ? ('SHA256: ' + j.fingerprint) : (_t('check.idle'));
+      }
+      if (cards[1]) {
+        var st = q('div[style*="font-weight"]', cards[1]) || q('.stat-sub', cards[1]).previousElementSibling;
+        if (st) { st.textContent = s === 'error' ? _t('upd.err') : (s === 'checking' ? _t('svc.diag.running') : _t('upd.checked')); }
+        var sb = q('.stat-sub', cards[1]);
+        if (sb) sb.textContent = j.ts ? fmtDate(j.ts) : _t('check.idle');
+      }
+    }
+    var hv = view('dashboard');
+    if (hv) {
+      var dots = qa('.sp .dot', document);
+      if (dots[0]) dots[0].className = 'dot ' + (avail ? 'mesh' : 'on');
+    }
+  }
+  function loadUpdate() {
+    getJSON('/api/update/status').then(function (j) { paintUpdate(j || {}); })
+      .catch(function () { toast(_t('upd.check-err'), false); });
+  }
+  function loadVersions() {
+    getJSON('/api/versions').then(function (j) {
+      j = j || {};
+      V.VERS = j;
+      var box = q('.timeline', view('versions') || document);
+      if (!box) return;
+      var arr = j.versions || [];
+      box.innerHTML = arr.slice(0, 12).map(function (x) {
+        return '<div class="tl-item"><div class="tl-date">' + esc(x.date || '—') + '</div>'
+          + '<div class="tl-content"><h3>v' + esc(x.v || '') + (x.v === j.current ? ' ' + badgeHtml(_t('ver.current'), 'grad') : '') + '</h3>'
+          + '<div class="tl-name">' + esc(x.name || '') + '</div>'
+          + (x.desc ? '<ul><li>' + esc(x.desc) + '</li></ul>' : '') + '</div></div>';
+      }).join('') || '<div class="empty">' + esc(_t('log.empty')) + '</div>';
+    });
+  }
+  function checkUpdate() {
+    postJSON('/api/update/check', {}).then(function (j) {
+      toast(j && j.ok ? _t('upd.run-ok') : ((j && j.error) || _t('upd.check-err')), !!(j && j.ok));
+      setTimeout(loadUpdate, 2000);
+    });
+  }
+  function startUpdate() {
+    postJSON('/api/update/apply', {}).then(function (j) {
+      toast((j && j.msg) ? j.msg : ((j && j.ok) ? _t('upd.apply-ok') : ((j && j.error) || _t('upd.apply-err'))), !!(j && j.ok));
+      setTimeout(function () { getJSON('/api/update/status').then(loadUpdate); }, 2500);
+    });
+  }
+  function updSave() { toast(_t('upd.admin'), true); }
+
+  /* ================= SERVICE ================= */
+  function loadService() {
+    Promise.all([getJSON('/api/diag'), getJSON('/api/speed'), getJSON('/api/autocheck'),
+      getJSON('/api/failover'), getJSON('/api/notify'), getJSON('/api/autobackup')])
+      .then(function (a) {
+        renderDiag(a[0] || {}); renderSpeed(a[1] || {}); renderAuto(a[2] || {});
+        renderFailover(a[3] || {}); renderNotify(a[4] || {}); renderAbackup(a[5] || {});
+      }).catch(function () { toast(_t('t.err'), false); });
+  }
+  function serviceCard(i) {
+    var v = view('service');
+    return v ? qa('.bento > .card', v)[i] : null;
+  }
+  function serviceSwitch(i, on) {
+    var c = serviceCard(i);
+    if (!c) return;
+    var s = q('.switch', c);
+    if (s) { s.classList.toggle('on', !!on); s.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  }
+  function serviceSwitchOn(i) {
+    var c = serviceCard(i);
+    var s = c && q('.switch', c);
+    return !!(s && s.classList.contains('on'));
+  }
+  function renderDiag(j) {
+    var c = serviceCard(0);
+    if (!c) return;
+    var rows = j.results || [];
+    q('.stat-sub', c).textContent = j.ts ? (fmtDate(j.ts) + ' · ' + (j.ok ? _t('svc.diag.ok') : _t('svc.diag.bad'))) : _t('svc.diag.empty');
+  }
+  function renderSpeed(j) { /* скорость показываем в той же карточке диагностики */ }
+  function renderAuto(j) {
+    var c = serviceCard(1);
+    if (!c) return;
+    serviceSwitch(1, j.enabled);
+    q('.stat-sub', c).textContent = (j.enabled ? _t('status.enabled') : _t('status.disabled'))
+      + (j.next_ts ? ' · ' + fmtDate(j.next_ts) : '');
+  }
+  function renderFailover(j) {
+    var c = serviceCard(2);
+    if (!c) return;
+    serviceSwitch(2, j.enabled);
+    q('.stat-sub', c).textContent = (j.held ? _t('svc.fo.held') + ' · ' : '')
+      + (j.enabled ? _t('status.enabled') : _t('status.disabled'));
+  }
+  function renderNotify(j) {
+    var c = serviceCard(3);
+    if (!c) return;
+    serviceSwitch(3, j.enabled);
+    q('.stat-sub', c).textContent = j.configured ? (j.enabled ? _t('status.enabled') : _t('status.disabled')) : _t('svc.nt.unconf');
+  }
+  function renderAbackup(j) {
+    var c = serviceCard(4);
+    if (!c) return;
+    serviceSwitch(4, j.enabled);
+    q('.stat-sub', c).textContent = (j.enabled ? _t('status.enabled') : _t('status.disabled'))
+      + (j.next_ts ? ' · ' + fmtDate(j.next_ts) : '');
+  }
+  function svcDiagRun() {
+    postJSON('/api/diag/run', {}).then(function (j) {
+      toast(j && j.ok ? _t('svc.diag.running') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+      loadService();
+    });
+  }
+  function svcSpeedRun() {
+    postJSON('/api/speed/run', {}).then(function (j) {
+      toast(j && j.ok ? _t('svc.speed.run') + '…' : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+      loadService();
+    });
+  }
+  function svcAutoSave() {
+    postJSON('/api/autocheck/save', { enabled: serviceSwitchOn(1), interval_min: 30 }).then(function (j) {
+      toast(j && j.ok ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+      if (j && j.autocheck) renderAuto(j.autocheck);
+    });
+  }
+  function svcAutoRun() {
+    postJSON('/api/autocheck/run', {}).then(function (j) {
+      toast(j && j.ok ? _t('svc.auto.run') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+      loadService();
+    });
+  }
+  function svcBackupPick() { var i = $('svc-backup-file'); if (i) { i.value = ''; i.click(); } }
+  function svcBackupPicked() {
+    var i = $('svc-backup-file');
+    var f = i && i.files && i.files[0];
+    if (f) V.BACKUP_FILE = f;
+  }
+  function backupPass() {
+    var i = ensureInput('svc-backup-pass', { tab: 'service', placeholder: _t('svc.backup.pass-ph') });
+    return (i.value || '').trim();
+  }
+  function svcBackupExport() {
+    var p = backupPass();
+    if (p.length < 8) { toast(_t('svc.backup.pass-err'), false); return; }
+    downloadJson('/api/backup/export', { password: p }, 'aurora-backup.zip');
+  }
+  function svcBackupImport() {
+    var f = V.BACKUP_FILE || (($('svc-backup-file') || {}).files || [])[0];
+    if (!f) { toast(_t('svc.backup.no-file'), false); return; }
+    if (f.size > 8 * 1024 * 1024) { toast(_t('svc.backup.big'), false); return; }
+    var p = backupPass();
+    if (p.length < 8) { toast(_t('svc.backup.pass-err'), false); return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var res = String(rd.result || '');
+      var comma = res.indexOf(',');
+      var b64 = (comma >= 0 ? res.slice(comma + 1) : res).replace(/\s+/g, '');
+      postJSON('/api/backup/import', { password: p, data: b64 }).then(function (j) {
+        toast(j && j.ok ? _t('svc.backup.import-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+        if (j && j.ok) loadState(true);
+      });
+    };
+    rd.readAsDataURL(f);
+  }
+  function svcFailoverSave() {
+    postJSON('/api/failover/save', { enabled: serviceSwitchOn(2), interval_s: 60 }).then(function (j) {
+      toast(j && j.ok ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+      if (j && j.failover) renderFailover(j.failover);
+    });
+  }
+  function svcFailoverRun() {
+    postJSON('/api/failover/run', {}).then(function (j) {
+      toast(j && j.ok ? _t('svc.fo.run') : ((j && j.error) || (j && j.msg) || _t('t.err-gen')), !!(j && j.ok));
+      loadService();
+    });
+  }
+  function svcNotifySave() {
+    postJSON('/api/notify/save', { enabled: serviceSwitchOn(3) }).then(function (j) {
+      toast(j && j.ok ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+      if (j && j.notify) renderNotify(j.notify);
+    });
+  }
+  function svcNotifyTest() {
+    postJSON('/api/notify/test', {}).then(function (j) {
+      toast(j && j.ok ? _t('svc.nt.test-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+    });
+  }
+  function svcAbackupSave() {
+    postJSON('/api/autobackup/save', { enabled: serviceSwitchOn(4), interval_h: 24, keep: 7 }).then(function (j) {
+      toast(j && j.ok ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+      if (j && j.autobackup) renderAbackup(j.autobackup);
+    });
+  }
+  function svcAbackupRun() {
+    postJSON('/api/autobackup/run', {}).then(function (j) {
+      toast(j && j.ok ? _t('svc.backup.export-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+      loadService();
+    });
+  }
+  function svcAbackupDownload() {
+    var j = V.S && V.S.autobackup;
+    var files = (j && j.files) || [];
+    var name = files.length ? (files[0].name || files[0]) : 'aurora-autobackup.zip';
+    downloadJson('/api/autobackup/download', { name: name }, name);
+  }
+
+  /* ================= SETTINGS / SECURITY ================= */
+  function loadSettings() {
+    getJSON('/api/settings').then(function (j) {
+      j = j || {};
+      var s = j.settings || {};
+      V.SET = s;
+      var v = view('settings');
+      if (!v) return;
+      var inputs = qa('.field input', v);
+      if (inputs[0]) inputs[0].value = s.server_name || (V.S && V.S.server_name) || '';
+      if (inputs[1]) inputs[1].value = (V.S && V.S.ui_port) || 8890;
+      if (inputs[2]) inputs[2].value = (V.S && V.S.xray_port) || 1080;
+      if (inputs[3]) inputs[3].value = (V.S && V.S.vless_ext && V.S.vless_ext.port) || 8443;
+      var sel = q('.field select', v);
+      if (sel) sel.value = (V.S && V.S.lan_only) ? _t('c.on') : _t('c.off');
+      if (inputs[4]) inputs[4].value = (V.S && V.S.rate_limit) ? '120 req/min' : '0';
+      var sw = qa('.switch', v);
+      if (sw[0]) { sw[0].classList.toggle('on', !!(V.S && V.S.block_scanners)); sw[0].setAttribute('aria-checked', sw[0].classList.contains('on') ? 'true' : 'false'); }
+      if (sw[1]) { sw[1].classList.toggle('on', !!((V.SEC && V.SEC.twofa) || false)); sw[1].setAttribute('aria-checked', sw[1].classList.contains('on') ? 'true' : 'false'); }
+      if (sw[2]) { sw[2].classList.toggle('on', V.S ? V.S.show_mesh !== false : false); sw[2].setAttribute('aria-checked', sw[2].classList.contains('on') ? 'true' : 'false'); }
+      if (sw[3]) { sw[3].classList.toggle('on', s.auto_refresh !== false); sw[3].setAttribute('aria-checked', sw[3].classList.contains('on') ? 'true' : 'false'); }
+    }).catch(function () { toast(_t('t.err'), false); });
+  }
+  function settingsSave() {
+    var v = view('settings');
+    var inputs = v ? qa('.field input', v) : [];
+    var nm = inputs[0] ? inputs[0].value.trim() : '';
+    var sw = v ? qa('.switch', v) : [];
+    var auto = sw[3] ? sw[3].classList.contains('on') : false;
+    postJSON('/api/settings/save', { server_name: nm, auto_refresh: auto }).then(function (j) {
+      toast(j && j.ok ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+      if (sw[0]) postJSON('/api/security/access', { block_scanners: sw[0].classList.contains('on') });
       loadState(true);
     });
-  };
-  window.secLogin = function () {
-    var v = ($('sec-token').value || '').trim() || secTok();
+  }
+  function loadSecurity() {
+    Promise.all([getJSON('/api/security'), getJSON('/api/security/status')]).then(function (a) {
+      var j = a[0] || {}, st = a[1] || {};
+      V.SEC = j;
+      var v = view('security');
+      if (!v) return;
+      var cards = qa('.bento > .card', v);
+      var tok = localTrusted() ? (st.token || j.token || (secTok() ? '••••••••' : '—')) : '••••••••••••••••';
+      if (cards[0]) {
+        var box = q('.mono', cards[0]);
+        if (box) box.textContent = tok || '—';
+      }
+      if (cards[1]) {
+        var pin = q('.mono', cards[1]);
+        if (pin) pin.textContent = j.twofa ? (localTrusted() ? '••••••' : '••••') : '—';
+      }
+      if (cards[2]) {
+        var uid = q('.mono', cards[2]);
+        if (uid) uid.textContent = mask(j.pbk || (V.S && V.S.vless_ext && V.S.vless_ext.uuid) || '—', 18);
+      }
+      if (cards[3]) {
+        var sess = q('.stat-sub', cards[3]);
+        if (sess) sess.textContent = 'SID: ' + esc(mask(j.sid || '—', 6)) + ' · ACCESS: '
+          + esc((j.access && j.access.lan_only) ? 'local' : 'lan') + ' · ' + (localTrusted() ? _t('status.online') : _t('status.off'));
+      }
+      ensureInput('sec-pin', { tab: 'security', placeholder: 'PIN', hidden: false, parent: '.bento > .card:nth-child(2)' });
+      ensureInput('sec-token', { tab: 'security', placeholder: _t('sec.tok-ph'), hidden: false, parent: '.bento > .card:nth-child(1)' });
+    }).catch(function () { toast(_t('t.err'), false); });
+  }
+  function secErr(j, fallback) {
+    var e = (j && (j.error || j.msg)) || fallback || _t('t.err-gen');
+    if (/401|403|token|токен|unauthorized/i.test(String(e))) return _t('sec.tok-hint') + ' (' + e + ')';
+    return String(e);
+  }
+  function secLogin() {
+    var v = ($('sec-token') || {}).value || '';
+    v = v.trim() || secTok();
     if (!v) { toast(_t('sec.need-token'), false); return; }
-    var pin = ($('sec-pin').value || '').trim();
-    if (pin) sessionStorage.setItem(LS.tfa, pin);
-    else sessionStorage.removeItem(LS.tfa);
+    var pin = (($('sec-pin') || {}).value || '').trim();
+    try {
+      if (pin) sessionStorage.setItem(LS.tfa, pin); else sessionStorage.removeItem(LS.tfa);
+    } catch (e) { }
     localStorage.setItem(LS.sec, v);
     postJSON('/api/update/check', {}).then(function (j) {
       if (j && j.ok !== false) {
         toast(_t('sec.accept'), true);
-        $('sec-token').value = '';
-        $('sec-logout').style.display = '';
+        setVal('sec-token', '');
         loadSecurity();
       } else {
         localStorage.removeItem(LS.sec);
-        sessionStorage.removeItem(LS.tfa);
+        try { sessionStorage.removeItem(LS.tfa); } catch (e) { }
         toast((j && j.error) || _t('sec.reject'), false);
       }
     });
-  };
-  window.secTwofaEnable = function () {
-    var pin = ($('sec-pin').value || '').trim();
-    if (!pin) { toast('Введите PIN 2FA', false); return; }
-    /* A-104: токен больше не обязателен - в LAN панель и так доверенная,
-       а решение всё равно принимает сервер (401/403 покажем честно). */
+  }
+  function secTwofaEnable() {
+    var pin = (($('sec-pin') || {}).value || '').trim();
+    if (!pin) { toast(_t('inv.need'), false); return; }
     postJSON('/api/security/twofa', { pin: pin }).then(function (j) {
       if (j && j.ok) {
-        sessionStorage.setItem(LS.tfa, pin);
-        $('sec-pin').value = '';
-        toast((j.msg || '2FA включена'), true);
+        try { sessionStorage.setItem(LS.tfa, pin); } catch (e) { }
+        setVal('sec-pin', '');
+        toast((j.msg || _t('sec.2fa-on')), true);
         loadSecurity();
-      } else toast(secErr(j, '2FA не включена'), false);
+      } else toast(secErr(j, _t('sec.2fa-on')), false);
     });
-  };
-  window.secTwofaDisable = function () {
-    /* A-104: см. secTwofaEnable - сервер решает, нужен токен или нет. */
+  }
+  function secTwofaDisable() {
     postJSON('/api/security/twofa', { pin: '' }).then(function (j) {
       if (j && j.ok) {
-        sessionStorage.removeItem(LS.tfa);
-        $('sec-pin').value = '';
-        toast((j.msg || '2FA выключена'), true);
+        try { sessionStorage.removeItem(LS.tfa); } catch (e) { }
+        toast((j.msg || _t('sec.2fa-off')), true);
         loadSecurity();
-      } else toast(secErr(j, '2FA не выключена'), false);
+      } else toast(secErr(j, _t('sec.2fa-off')), false);
     });
-  };
-  window.secLogout = function () {
+  }
+  function secLogout() {
     localStorage.removeItem(LS.sec);
-    sessionStorage.removeItem(LS.tfa);
-    $('sec-logout').style.display = 'none';
-    $('sec-2fa').textContent = '—';
-    $('sec-2fa').className = 'v mono';
+    try { sessionStorage.removeItem(LS.tfa); sessionStorage.removeItem('aurora_token'); } catch (e) { }
     toast(_t('sec.logout'), true);
-  };
-  window.secRotate = function () {
-    postJSON('/api/security/vless/rotate', {}).then(function (j) {
-      toast((j && j.ok) ? _t('sec.rotate-ok') : ((j && j.error) || _t('sec.rotate-na')), !!(j && j.ok));
-      securityLoad();
+    loadSecurity();
+  }
+  function secRotate() {
+    postJSON('/api/security/rotate', {}).then(function (j) {
+      if (j && j.ok && j.token) {
+        if (localTrusted()) {
+          localStorage.setItem(LS.sec, j.token);
+          var card = q('.bento > .card', view('security') || document);
+          var box = card && q('.mono', card);
+          if (box) box.textContent = j.token;
+        }
+      }
+      toast(j && j.ok ? _t('sec.rotate-ok') : ((j && j.error) || _t('sec.rotate-na')), !!(j && j.ok));
+      loadSecurity();
     });
-  };
-  function securityLoad() { loadSecurity(); loadState(true); }
-  window.loadLog = loadLog;
-  window.checkUpdate = function () {
-    postJSON('/api/update/check', {}).then(function (j) {
-      toast((j && j.ok) ? _t('upd.run-ok') : ((j && j.error) || _t('upd.check-err')), !!(j && j.ok));
-      setTimeout(loadUpdate, 2000);
+  }
+
+  /* ================= LOGS ================= */
+  function loadLog() {
+    getJSON('/api/log').then(function (j) {
+      j = j || {};
+      var lines = j.lines || [];
+      var box = q('.log', view('logs') || document);
+      if (box) {
+        V.LOG_LINES = lines;
+        renderLog(lines, V.LOG_FILTER || '');
+      }
+    }).catch(function () {
+      toast(_t('log.err'), false);
+      var b = q('.log', view('logs') || document);
+      if (b) b.textContent = _t('log.err');
     });
-  };
-  window.startUpdate = function () {
-    postJSON('/api/update/apply', {}).then(function (j) {
-      // Сообщение сервера честнее тоста: «уже актуально» вместо
-      // «Обновление запущено», если новой версии не было.
-      toast((j && j.msg) ? j.msg : ((j && j.ok) ? _t('upd.apply-ok') : ((j && j.error) || _t('upd.apply-err'))), !!(j && j.ok));
-      setTimeout(function () { getJSON('/api/update/status').then(loadUpdate); }, 2500);
+  }
+  function renderLog(lines, filter) {
+    var box = q('.log', view('logs') || document);
+    if (!box) return;
+    var f = (filter || '').toLowerCase();
+    var shown = f ? lines.filter(function (l) { return String(l).toLowerCase().indexOf(f) !== -1; }) : lines;
+    box.innerHTML = shown.length ? shown.map(function (l) {
+      var s = String(l);
+      var m = /^(\S+)\s+(INFO|WARN|ERROR|DEBUG)\s*(.*)$/i.exec(s);
+      if (!m) return esc(s);
+      var k = m[2].toLowerCase() === 'error' ? 'err' : m[2].toLowerCase() === 'warn' ? 'warn' : 'info';
+      return '<span class="ts">' + esc(m[1]) + '</span> <span class="lvl-' + k + '">' + esc(m[2]) + '</span> ' + esc(m[3]);
+    }).join('\n') : f ? _t('log.empty') : _t('log.empty');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  /* ================= FLAGS ================= */
+  function applyFlags(S) {
+    var meshOn = S.show_mesh !== false;
+    qa('.subnav-item').forEach(function (b) {
+      var t = b.getAttribute('data-t') || '';
+      if (t.indexOf('mesh') === 0) b.style.display = meshOn ? '' : 'none';
     });
-  };
-  window.updSave = function () {
-    toast(_t('upd.admin'), true);
-  };
+    qa('.group-tab').forEach(function (b) {
+      if (b.getAttribute('data-g') === 'mesh') b.style.display = meshOn ? '' : 'none';
+    });
+    if (!meshOn && (CFG.tab || '').indexOf('mesh') === 0) navTo('dashboard');
+  }
+
+  /* ================= SETUP WIZARD (7 steps) ================= */
   var SETUP = { step: 0, values: {}, shown: false };
+  var SETUP_FIELDS = {
+    0: [['setup-theme', 'select', [['light', 'Light'], ['dark', 'Dark']]]],
+    1: [['setup-name', 'text', null]],
+    2: [['setup-password', 'password', null]],
+    3: [['setup-pin', 'text', null]],
+    4: [['setup-lan', 'checkbox', null], ['setup-scanners', 'checkbox', null], ['setup-rate', 'checkbox', null]],
+    5: [['setup-ui-port', 'text', null], ['setup-xray-port', 'text', null],
+        ['setup-xray-api-port', 'text', null], ['setup-tgws-port', 'text', null]],
+    6: [['setup-token', 'text', null], ['setup-warp-off', 'radio', null],
+        ['setup-warp-wg', 'radio', null], ['setup-warp-masque', 'radio', null]]
+  };
+  var SETUP_LABELS = {
+    'setup-theme': 'Тема', 'setup-name': 'Имя сервера', 'setup-password': 'Пароль панели',
+    'setup-pin': 'PIN 2FA (6 цифр)', 'setup-lan': 'LAN-only', 'setup-scanners': 'Блокировать сканеры',
+    'setup-rate': 'Rate-limit', 'setup-ui-port': 'UI-порт', 'setup-xray-port': 'Xray-порт',
+    'setup-xray-api-port': 'Xray API-порт', 'setup-tgws-port': 'TG-WS-порт',
+    'setup-token': 'Setup-токен', 'setup-warp-off': 'WARP: выключен',
+    'setup-warp-wg': 'WARP: WireGuard', 'setup-warp-masque': 'WARP: MASQUE'
+  };
   function setupError(message) {
-    var el = $('setup-error');
-    if (!el) return;
-    el.textContent = message || '';
-    el.style.display = message ? '' : 'none';
+    put('setup-error', message || '');
+    var e = $('setup-error');
+    if (e) e.style.display = message ? '' : 'none';
   }
   function setupPort(key, value) {
     var base = (SETUP.prefill && SETUP.prefill[key]) || '';
-    if (!value || value === base) return '';
+    if (!value || String(value) === String(base)) return '';
     return Number(value);
   }
-
+  function setupStored(id) {
+    var e = $(id);
+    if (!e) return (SETUP.values[id] != null ? SETUP.values[id] : '');
+    return e.type === 'checkbox' ? e.checked : e.value;
+  }
+  function setupCollect() {
+    (SETUP_FIELDS[SETUP.step] || []).forEach(function (f) {
+      var e = $(f[0]);
+      if (e) SETUP.values[f[0]] = e.type === 'checkbox' ? e.checked : e.value;
+    });
+    var tr = document.querySelector('input[name="setup-warp"]:checked');
+    if (tr) SETUP.values.warp_transport = tr.value;
+  }
   function setupRead() {
+    var lang = $('setup-lang');
+    var warp = (document.querySelector('input[name="setup-warp"]:checked') || {}).value
+      || SETUP.values.warp_transport || 'off';
     return {
-      lang: $('setup-lang') ? $('setup-lang').value : 'ru',
-      theme: $('setup-theme') ? $('setup-theme').value : '',
-      name: $('setup-name') ? $('setup-name').value.trim() : '',
-      password: $('setup-password') ? $('setup-password').value : '',
-      pin: $('setup-pin') ? $('setup-pin').value.trim() : '',
-      lan_only: !!($('setup-lan') && $('setup-lan').checked),
-      block_scanners: !!($('setup-scanners') && $('setup-scanners').checked),
-      rate_limit: !!($('setup-rate') && $('setup-rate').checked),
-      ui_port: $('setup-ui-port') ? $('setup-ui-port').value.trim() : '',
-      xray_port: $('setup-xray-port') ? $('setup-xray-port').value.trim() : '',
-      xray_api_port: $('setup-xray-api-port') ? $('setup-xray-api-port').value.trim() : '',
-      tgws_port: $('setup-tgws-port') ? $('setup-tgws-port').value.trim() : '',
-      setup_token: $('setup-token') ? $('setup-token').value.trim() : '',
-      warp_transport: (document.querySelector('input[name="setup-warp"]:checked') || {}).value || 'off'
+      lang: (lang && lang.value) || langNow(),
+      theme: String(setupStored('setup-theme') || ''),
+      name: String(setupStored('setup-name') || '').trim(),
+      password: String(setupStored('setup-password') || ''),
+      pin: String(setupStored('setup-pin') || '').trim(),
+      lan_only: !!setupStored('setup-lan'),
+      block_scanners: !!setupStored('setup-scanners'),
+      rate_limit: !!setupStored('setup-rate'),
+      ui_port: String(setupStored('setup-ui-port') || '').trim(),
+      xray_port: String(setupStored('setup-xray-port') || '').trim(),
+      xray_api_port: String(setupStored('setup-xray-api-port') || '').trim(),
+      tgws_port: String(setupStored('setup-tgws-port') || '').trim(),
+      setup_token: String(setupStored('setup-token') || '').trim(),
+      warp_transport: warp
     };
   }
-
   function setupValidate(all) {
     var d = setupRead();
     if (all || SETUP.step === 0) {
-      if (!$('setup-theme') || !d.theme) return 'Выберите тему';
+      if (!d.theme) return _t('inv.need');
     }
-    if ((all || SETUP.step === 1) && (!d.name || d.name.length > 80)) return 'Имя сервера: 1–80 символов';
-    if ((all || SETUP.step === 2) && (d.password.length < 12 || d.password.length > 256 || /\s/.test(d.password))) return 'Пароль: 12–256 символов без пробелов';
-    if ((all || SETUP.step === 3) && !/^[0-9]{6}$/.test(d.pin)) return 'PIN: 6 цифр';
+    if ((all || SETUP.step === 1) && (!d.name || d.name.length > 80)) return _t('inv.need');
+    if ((all || SETUP.step === 2) && (d.password.length < 12 || d.password.length > 256 || /\s/.test(d.password))) return _t('inv.bad');
+    if ((all || SETUP.step === 3) && !/^[0-9]{6}$/.test(d.pin)) return _t('inv.bad');
     if (all || SETUP.step === 5) {
       var used = {};
-      var fields = [
-        ['ui_port', 'Панель'], ['xray_port', 'Xray'],
-        ['xray_api_port', 'Xray API'], ['tgws_port', 'TG-WS']
-      ];
+      var fields = [['ui_port', 'UI'], ['xray_port', 'Xray'], ['xray_api_port', 'Xray API'], ['tgws_port', 'TG-WS']];
       for (var i = 0; i < fields.length; i++) {
         var raw = d[fields[i][0]];
         if (raw === '') continue;
         var n = Number(raw);
-        if (!isFinite(n) || Math.floor(n) !== n || n < 1 || n > 65535) return fields[i][1] + ': порт 1–65535';
-        if (used[n]) return 'Порты должны различаться';
+        if (!isFinite(n) || Math.floor(n) !== n || n < 1 || n > 65535) return fields[i][1] + ': 1–65535';
+        if (used[n]) return _t('inv.bad');
         used[n] = true;
       }
     }
     return '';
   }
-
   function setupRender() {
     var step = SETUP.step;
-    var pr = $('setup-progress');
-    if (pr) pr.textContent = (step + 1) + '/7';
-    Array.prototype.forEach.call(document.querySelectorAll('[data-setup-step]'), function (n) {
-      n.style.display = Number(n.getAttribute('data-setup-step')) === step ? '' : 'none';
+    put('setup-progress', (step + 1) + '/7');
+    var body = $('setup-body');
+    if (!body) return;
+    body.innerHTML = '';
+    var wrap = document.createElement('div');
+    wrap.setAttribute('data-setup-step', String(step));
+    body.appendChild(wrap);
+    (SETUP_FIELDS[step] || []).forEach(function (f) {
+      var id = f[0], type = f[1], options = f[2];
+      var row = document.createElement('label');
+      row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 0;font-size:14px';
+      var title = document.createElement('span');
+      title.textContent = SETUP_LABELS[id] || id;
+      title.style.minWidth = '170px';
+      row.appendChild(title);
+      var input;
+      if (type === 'select') {
+        input = document.createElement('select');
+        (options || []).forEach(function (o) {
+          var op = document.createElement('option');
+          op.value = o[0]; op.textContent = o[1];
+          input.appendChild(op);
+        });
+      } else {
+        input = document.createElement('input');
+        input.type = type;
+        if (id.indexOf('warp-') === 0) {
+          input.name = 'setup-warp';
+          input.value = id === 'setup-warp-wg' ? 'wireguard' : id === 'setup-warp-masque' ? 'masque' : 'off';
+          row.removeChild(title);
+          row.appendChild(input);
+          row.appendChild(title);
+        }
+      }
+      input.id = id;
+      if (type === 'checkbox') {
+        input.checked = SETUP.values[id] === undefined ? true : !!SETUP.values[id];
+      } else if (type === 'radio') {
+        input.checked = (SETUP.values.warp_transport || 'off') === input.value;
+      } else if (SETUP.values[id] !== undefined) {
+        input.value = SETUP.values[id];
+      } else if (id === 'setup-ui-port') input.value = '8890';
+      else if (id === 'setup-xray-port') input.value = '8899';
+      else if (id === 'setup-xray-api-port') input.value = '8897';
+      else if (id === 'setup-tgws-port') input.value = '443';
+      else if (id === 'setup-theme') input.value = 'light';
+      row.appendChild(input);
+      wrap.appendChild(row);
     });
-    $('setup-back').style.display = step === 0 ? 'none' : '';
+    var back = $('setup-prev'), next = $('setup-next');
+    if (back) back.style.display = step === 0 ? 'none' : '';
     var last = step === 6;
-    $('setup-next').style.display = last ? 'none' : '';
-    $('setup-finish').style.display = last ? '' : 'none';
+    if (next) next.textContent = last ? _t('btn.save') + ' ✓' : _t('btn.save');
   }
-
   function setupShow() {
     if (!V.S || V.S.setup_complete !== false) return;
     if (SETUP.shown) return;
     SETUP.shown = true;
     SETUP.step = 0;
-    var lang = $('setup-lang'); if (lang) lang.value = langNow();
-    var th = $('setup-theme'); if (th) th.value = 'light';
-    var nm = $('setup-name'); if (nm && !nm.value) nm.value = V.S.server_name || '';
-    var lan = $('setup-lan'); if (lan) lan.checked = true;
-    var sc = $('setup-scanners'); if (sc) sc.checked = true;
-    var rate = $('setup-rate'); if (rate) rate.checked = true;
-    var up = $('setup-ui-port'); if (up) up.value = V.S.ui_port || 8890;
-    var xp = $('setup-xray-port'); if (xp) xp.value = V.S.xray_port || 8899;
-    var ap = $('setup-xray-api-port'); if (ap) ap.value = V.S.xray_api_port || 8897;
-    var tp = $('setup-tgws-port'); if (tp) tp.value = V.S.tgws_port || 443;
+    SETUP.values = { 'setup-lan': true, 'setup-scanners': true, 'setup-rate': true,
+      'setup-ui-port': V.S.ui_port || 8890, 'setup-xray-port': V.S.xray_port || 8899,
+      'setup-xray-api-port': V.S.xray_api_port || 8897, 'setup-tgws-port': V.S.tgws_port || 443,
+      'setup-name': V.S.server_name || '', warp_transport: 'off' };
     SETUP.prefill = {
-      ui_port: up ? up.value : '',
-      xray_port: xp ? xp.value : '',
-      xray_api_port: ap ? ap.value : '',
-      tgws_port: tp ? tp.value : ''
+      ui_port: String(V.S.ui_port || 8890), xray_port: String(V.S.xray_port || 8899),
+      xray_api_port: String(V.S.xray_api_port || 8897), tgws_port: String(V.S.tgws_port || 443)
     };
-    $('setup-screen').style.display = '';
+    var m = $('setup-modal');
+    if (m) { m.removeAttribute('hidden'); m.style.display = ''; }
     setupRender();
   }
-
   function setupFinish() {
     var d = setupRead();
     var err = setupValidate(true);
-    if (err) { $('setup-error').textContent = err; return; }
-    $('setup-error').textContent = '';
-    $('setup-finish').disabled = true;
+    if (err) { setupError(err); return; }
+    setupError('');
+    var btn = $('setup-next');
+    if (btn) btn.disabled = true;
     postJSON('/api/setup/complete', {
-      server_name: d.name,
-      password: d.password,
-      pin: d.pin,
-      ui_port: setupPort('ui_port', d.ui_port),
-      xray_port: setupPort('xray_port', d.xray_port),
+      server_name: d.name, password: d.password, pin: d.pin,
+      ui_port: setupPort('ui_port', d.ui_port), xray_port: setupPort('xray_port', d.xray_port),
       xray_api_port: setupPort('xray_api_port', d.xray_api_port),
       tgws_port: setupPort('tgws_port', d.tgws_port),
-      lan_only: d.lan_only,
-      block_scanners: d.block_scanners,
-      rate_limit: d.rate_limit,
-      setup_token: d.setup_token,
-      warp_transport: d.warp_transport
+      lan_only: d.lan_only, block_scanners: d.block_scanners, rate_limit: d.rate_limit,
+      setup_token: d.setup_token, warp_transport: d.warp_transport
     }).then(function (r) {
-      if (!r || r.ok !== true) throw new Error((r && r.error) || 'Ошибка');
+      if (!r || r.ok !== true) throw new Error((r && r.error) || _t('t.err-gen'));
       try {
         sessionStorage.setItem('aurora_pin', d.pin);
         sessionStorage.setItem('aurora_token', d.password);
         sessionStorage.setItem(LS.tfa, d.pin);
       } catch (e) { }
-      $('setup-screen').style.display = 'none';
-      toast(r.restart_required ? 'Мяу! Порты применятся после перезапуска службы' : 'Мяу! Настройка завершена');
+      var m = $('setup-modal');
+      if (m) { m.setAttribute('hidden', ''); m.style.display = 'none'; }
+      toast(r.restart_required ? _t('set.saved') : _t('t.action-ok'), true);
       setTimeout(function () { location.reload(); }, 800);
     }).catch(function (e) {
-      $('setup-error').textContent = (e && e.message) || 'Ошибка';
+      setupError((e && e.message) || _t('t.err-gen'));
     }).then(function () {
-      $('setup-finish').disabled = false;
+      if (btn) btn.disabled = false;
     });
   }
-
   function setupNext() {
-    var d = setupRead();
     var err = setupValidate();
-    if (err) { $('setup-error').textContent = err; return; }
-    $('setup-error').textContent = '';
+    if (err) { setupError(err); return; }
+    setupError('');
+    setupCollect();
     SETUP.step = Math.min(6, SETUP.step + 1);
     setupRender();
   }
-
-  function setupBack() { setupError(''); SETUP.step = Math.max(0, SETUP.step - 1); setupRender(); }
-
-  // A-MASQUE-PUB: проверка выбранного транспорта WARP прямо в мастере настройки.
+  function setupBack() {
+    setupError('');
+    setupCollect();
+    SETUP.step = Math.max(0, SETUP.step - 1);
+    setupRender();
+  }
   function setupWarpTest() {
-    var tr = (document.querySelector('input[name="setup-warp"]:checked') || {}).value || 'off';
-    var res = $('setup-warp-result');
-    var note = $('setup-warp-note');
-    if (tr === 'off') {
-      if (res) res.textContent = 'не выбран';
-      if (note) note.textContent = 'Выберите WireGuard или MASQUE и проверьте.';
-      return;
-    }
-    if (res) res.textContent = 'проверяю…';
-    if (note) note.textContent = 'Поднимаю туннель, это займёт до минуты (перебор конфигов при неудаче)…';
-    var btn = $('setup-warp-test');
-    if (btn) btn.disabled = true;
-    function done() { if (btn) btn.disabled = false; }
+    var tr = ((document.querySelector('input[name="setup-warp"]:checked') || {}).value || SETUP.values.warp_transport || 'off');
+    if (tr === 'off') { toast(_t('status.off'), true); return; }
     postJSON('/api/setup/warp_test', { transport: tr }).then(function (r) {
-      done();
       var ok = r && r.ok && r.egress && r.egress !== '-';
-      var via = (r && r.name) ? (' · конфиг «' + r.name + '»') : '';
-      if (res) res.textContent = ok ? ('выход ' + r.egress + via) : ('не работает: ' + ((r && (r.error || r.msg)) || '?'));
-      if (note) note.textContent = ok
-        ? ('Транспорт работает' + via + '. Он будет развёрнут на этом сервере.')
-        : 'Транспорт не прошёл проверку — выберите другой.';
-    }).catch(function (e) {
-      done();
-      if (res) res.textContent = 'ошибка';
-      if (note) note.textContent = (e && e.message) || 'Ошибка';
+      toast(ok ? ('WARP: ' + r.egress + (r.name ? ' · ' + r.name : '')) : ('WARP: ' + ((r && (r.error || r.msg)) || _t('t.err-gen'))), !!ok);
+    }).catch(function () { toast(_t('t.err'), false); });
+  }
+
+  /* ================= WINDOW ACTIONS ================= */
+  window.navTo = navTo;
+  window.setLang = setLang;
+  window.toast = toast;
+  window.setActive = function (tag) {
+    tag = tag || activeKeyTag();
+    if (!tag) { toast(_t('k.empty'), false); return; }
+    postJSON('/api/keys/active', { tag: tag }).then(function (j) {
+      toast(j && j.ok ? (_t('status.active') + ': ' + tag) : ((j && j.error) || _t('k.active-err')), !!(j && j.ok));
+      loadState(true);
     });
+  };
+  window.keyAdd = function () {
+    var i = ensureInput('keyuri', { tab: 'keys', placeholder: _t('keys.uri-ph'), hidden: false });
+    var v = (i.value || '').trim();
+    if (!/^vless:\/\//i.test(v)) { toast(_t('k.need-vless'), false); return; }
+    postJSON('/api/keys/add', { uri: v }).then(function (j) {
+      toast(j && j.ok ? _t('k.add-ok') : ((j && j.error) || _t('k.add-err')), !!(j && j.ok));
+      if (j && j.ok) { i.value = ''; loadState(true); }
+    });
+  };
+  window.keyClean = function () {
+    postJSON('/api/keys/cleanup', {}).then(function (j) {
+      toast(j && j.ok ? _t('k.clean-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+      loadState(true);
+    });
+  };
+  window.cxCopy = function () {
+    var v = (($('cx-link') || {}).value || '') || (V.S && V.S.vless_ext && V.S.vless_ext.link) || '';
+    copyText(v);
+  };
+  window.ruCheck = function () {
+    postJSON('/api/rusegment/check', {}).then(function (j) {
+      V.RU = j || {};
+      renderRu(V.S || {});
+      toast((j && (j.ok || j.done)) ? _t('ru.done') : _t('ru.run'), true);
+      setTimeout(function () {
+        getJSON('/api/state').then(function (st) {
+          if (st && st.rusegment) { V.RU = st.rusegment; V.S = st; renderRu(st); }
+        });
+      }, 2500);
+    });
+  };
+  window.ruToggleFail = function () {
+    CFG.ruFailOnly = !CFG.ruFailOnly;
+    toast(CFG.ruFailOnly ? _t('ru.failonly-on') : _t('ru.failonly'), true);
+  };
+  window.regionsSave = function () {
+    var v = view('rusegment');
+    var picked = qa('input[type="checkbox"]:checked', v || document).map(function (b) { return b.value; });
+    var ta = q('textarea', v || document);
+    var custom = ((ta && ta.value) || '').split(/[\n,]+/).map(function (x) { return x.trim(); }).filter(Boolean).join(',');
+    postJSON('/api/rusegment/region', {
+      regions: picked.length ? picked : ['ru'],
+      custom: custom
+    }).then(function (j) {
+      toast(j && j.ok ? _t('set.saved') : ((j && j.error) || _t('set.save-err')), !!(j && j.ok));
+      if (j && j.ok) loadState(true);
+    });
+  };
+  window.tgRestart = tgRestart;
+  window.meshJoin = meshJoin;
+  window.meshLeave = meshLeave;
+  window.meshRegen = meshRegen;
+  window.meshRefresh = meshRefresh;
+  window.inviteCopy = inviteCopy;
+  window.settingsSave = settingsSave;
+  window.secLogin = secLogin;
+  window.secTwofaEnable = secTwofaEnable;
+  window.secTwofaDisable = secTwofaDisable;
+  window.secLogout = secLogout;
+  window.secRotate = secRotate;
+  window.loadLog = loadLog;
+  window.checkUpdate = checkUpdate;
+  window.startUpdate = startUpdate;
+  window.updSave = updSave;
+  window.tgCopy = tgCopy;
+
+  function renderAll(soft) {
+    var S = V.S || {};
+    if (!Object.keys(S).length) return;
+    applyFlags(S);
+    renderDashboard(S);
+    renderKeys(S);
+    renderDevices(S);
+    renderConnect(S);
+    renderRu(S);
+    renderCheckProgress(S);
+    if (S.warp) warpRender(S.warp);
+    if (S.masque) masqueRender(S.masque);
+    if (V.UPD) paintUpdate(V.UPD);
+    if (!soft && S.check_progress && S.check_progress.state === 'running') loadState(true);
   }
 
   var ACTS = {
@@ -2874,34 +2808,24 @@ function loadTG() {
     'sec-rotate': function () { window.secRotate(); },
     'tg-copy': function (t) { window.tgCopy(t.getAttribute('data-copy') || 'link'); },
     'log-load': function () { window.loadLog(); },
-    // A-WARP-PUB: rezervnyj kanal WARP
+    // WARP / MASQUE / сервис
     'warp-probe': function () { warpProbe(); },
     'warp-mode': function (t) { warpMode(t.getAttribute('data-mode') || 'off'); },
     'warp-clear': function () { warpClear(); },
-    // A-WARP-M: spisok konfigov
-    'warp-select': function (t) { warpSelect(t.getAttribute('data-name2') || ''); },
     'warp-use': function () { warpUse(); },
+    'warp-select': function (t) { warpSelect(t.getAttribute('data-name2') || ''); },
     'warp-probe-one': function (t) { warpProbeOne(t.getAttribute('data-name2') || ''); },
     'warp-remove-one': function (t) { warpRemoveOne(t.getAttribute('data-name2') || ''); },
-    // A-828: vybor fayla. Bez etogo akta sobytie 'change' na #warp-file
-    // ne dohodilo ni do odnogo obrabotchika: warpOnFile() byla napisana,
-    // no ne vyzyvalasya, i knopka "Zagruzit" molchala posle vybora.
-    // A-839: pryamoy vyzyov warpUpload(), kotoryy
-    // otkryvaet dialog nativno. Label (A-837) u menya dialog ne
-    // otkryval, vozvrayom button + inp.click().
     'warp-upload': function () { warpUpload(); },
-    // A-MASQUE-PUB: rezerv WARP cherez mihomo
     'masque-upload': function () { masqueUpload(); },
+    'masque-apply': function () { masqueApply(); },
+    'masque-clear': function () { masqueClear(); },
+    'masque-toggle': function () { masqueToggle(); },
     'masque-create': function () { masqueCreate(); },
     'masque-fetch': function () { masqueFetch(); },
     'masque-select': function (t) { masqueSelect(t.getAttribute('data-name2') || ''); },
     'masque-probe-one': function (t) { masqueProbeOne(t.getAttribute('data-name2') || ''); },
     'masque-remove-one': function (t) { masqueRemoveOne(t.getAttribute('data-name2') || ''); },
-    'masque-apply': function () { masqueApply(); },
-    'masque-clear': function () { masqueClear(); },
-    'masque-toggle': function () { masqueToggle(); },
-    'cx-toggle': function () { vlessToggle(); },
-    // A-1040: вкладка «Сервис»
     'svc-diag-run': function () { svcDiagRun(); },
     'svc-speed-run': function () { svcSpeedRun(); },
     'svc-auto-save': function () { svcAutoSave(); },
@@ -2909,7 +2833,6 @@ function loadTG() {
     'svc-backup-pick': function () { svcBackupPick(); },
     'svc-backup-export': function () { svcBackupExport(); },
     'svc-backup-import': function () { svcBackupImport(); },
-    // A-120/A-121/A-122/A-123 «Кот-диспетчер»: новые приборы «Сервиса».
     'svc-failover-save': function () { svcFailoverSave(); },
     'svc-failover-run': function () { svcFailoverRun(); },
     'svc-notify-save': function () { svcNotifySave(); },
@@ -2919,6 +2842,8 @@ function loadTG() {
     'svc-abackup-save': function () { svcAbackupSave(); },
     'svc-abackup-run': function () { svcAbackupRun(); },
     'svc-abackup-download': function () { svcAbackupDownload(); },
+    'cx-toggle': function () { vlessToggle(); },
+    'tg-toggle': function () { tgToggle(); }
   };
   function actTarget(ev) {
     var node = ev && ev.target;
@@ -2933,89 +2858,129 @@ function loadTG() {
     fn(t, ev);
   }
   function bindActions() {
-    // A-852: capture=true KAK NA MASTERE. V capture-faze sobыtie
-    // obrabotano do dostizheniya celi - tam otkryvaetsya nativnoe
-    // okno vybora fayla. V bubbl-faze u Yandex.Brauzere ono ne
-    // poveryalos', hotya sobytie i inp.click() generиrovalis'.
+    // capture=true: событие обрабатывается до нативного диалога выбора файла.
     document.addEventListener('click', actDispatch, true);
     document.addEventListener('change', actDispatch, true);
-    $('btn-vpn') && ($('btn-vpn').onclick = function () {
+    document.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || !t.id) return;
+      if (t.id !== 'warp-file' && t.id !== 'masque-file' && t.id !== 'svc-backup-file') return;
+      if (t.id === 'warp-file') warpOnFile(ev);
+      if (t.id === 'masque-file') masqueOnFile();
+      if (t.id === 'svc-backup-file') svcBackupPicked();
+    }, true);
+    qa('.group-tab').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var g = b.getAttribute('data-g');
+        setGroup(g);
+        activateTab(GROUPS[g][0].t);
+      });
+    });
+    qa('.subnav-item').forEach(function (b) {
+      b.addEventListener('click', function () { activateTab(b.getAttribute('data-t')); });
+    });
+    // Сегменты WARP: ставим data-mode на контейнере до actDispatch (capture).
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest('.seg button');
+      if (!b || !b.parentNode) return;
+      if (b.parentNode.getAttribute('data-act') === 'warp-mode') {
+        b.parentNode.setAttribute('data-mode', b.textContent.trim().toLowerCase());
+      }
+    }, true);
+    qa('.switch, .hero-switch').forEach(function (s) {
+      s.addEventListener('click', function () {
+        s.classList.toggle('on');
+        s.setAttribute('aria-checked', s.classList.contains('on') ? 'true' : 'false');
+      });
+      s.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); s.click(); }
+      });
+    });
+    var heroSw = q('.hero-switch');
+    if (heroSw) heroSw.addEventListener('click', function () {
       var on = !(V.S && V.S.vpn_mode);
       postJSON('/api/vpn_mode', { on: on }).then(function (j) {
-        toast((j && j.ok) ? (on ? _t('vpn.on') : _t('vpn.off')) : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+        toast(j && j.ok ? (on ? _t('vpn.on') : _t('vpn.off')) : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
         setTimeout(function () { loadState(true); }, on ? 3000 : 1200);
       });
     });
-    $('btn-rotate') && ($('btn-rotate').onclick = function () {
-      postJSON('/api/rotate', {}).then(function (j) {
-        toast((j && j.ok) ? _t('rot.ok') : ((j && j.error) || _t('rot.err')), !!(j && j.ok));
-        setTimeout(function () { loadState(true); }, 3000);
+    var lf = q('.page-head input[placeholder]', view('logs') || document);
+    if (lf) lf.addEventListener('input', function () {
+      V.LOG_FILTER = lf.value || '';
+      renderLog(V.LOG_LINES || [], V.LOG_FILTER);
+    });
+    var rr = view('mesh-routes');
+    if (rr) qa('.page-head button', rr).forEach(function (b) {
+      if (b.getAttribute('data-act') === 'toast') {
+        b.addEventListener('click', function () { routesSave(); });
+      }
+    });
+    var kv = view('keys');
+    if (kv) {
+      var kb = qa('.page-head button', kv).filter(function (b) { return b.getAttribute('data-act') === 'toast'; });
+      if (kb[0]) kb[0].addEventListener('click', function () {
+        postJSON('/api/keys/check', {}).then(function (j) {
+          toast(j && j.ok ? _t('pool.check') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+        });
       });
-    });
-    $('btn-refresh') && ($('btn-refresh').onclick = function () {
-      postJSON('/api/keys/refresh', {}).then(function (j) {
-        toast((j && j.ok) ? _t('pool.refresh') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-        setTimeout(function () { loadState(true); }, 1200);
+    }
+    var sv = view('settings');
+    if (sv) {
+      var sb = qa('.page-head button', sv).filter(function (b) { return b.getAttribute('data-act') === 'toast'; });
+      if (sb[0]) sb[0].addEventListener('click', function () {
+        if (!window.confirm(_t('set.saved') + '?')) return;
+        postJSON('/api/settings/reset', {}).then(function (j) {
+          toast(j && j.ok ? _t('t.action-ok') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
+          loadState(true);
+        });
       });
+    }
+    var theme = $('theme-btn');
+    if (!theme) {
+      theme = document.createElement('button');
+      theme.id = 'theme-btn';
+      theme.className = 'btn sm';
+      theme.setAttribute('aria-label', _t('theme.sun'));
+      var pills = q('.status-pills');
+      if (pills) pills.appendChild(theme); else document.body.appendChild(theme);
+    }
+    theme.addEventListener('click', toggleTheme);
+    $('setup-prev') && $('setup-prev').addEventListener('click', setupBack);
+    $('setup-next') && $('setup-next').addEventListener('click', function () {
+      if (SETUP.step === 6) setupFinish(); else setupNext();
     });
-    $('btn-check') && ($('btn-check').onclick = function () {
-      postJSON('/api/keys/check', {}).then(function (j) {
-        toast((j && j.ok) ? _t('pool.check') : ((j && j.error) || _t('t.err-gen')), true);
-      });
-    });
-    $('btn-ping-mesh') && ($('btn-ping-mesh').onclick = function () {
-      postJSON('/api/mesh/ping', {}).then(function (j) {
-        toast((j && j.ok) ? _t('mesh.ping') : ((j && j.error) || _t('t.err-gen')), !!(j && j.ok));
-        setTimeout(loadMesh, 2500);
-      });
-    });
-    $('theme-btn') && ($('theme-btn').onclick = function () {
-      var cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      document.documentElement.setAttribute('data-theme', cur);
-      localStorage.setItem(LS.theme, cur);
-      $('theme-btn').textContent = cur === 'dark' ? '🌙' : '☀️';
-    });
-    $('menu-btn') && ($('menu-btn').onclick = function () { $('side').classList.toggle('open'); });
-    $('setup-back') && ($('setup-back').onclick = setupBack);
-    $('setup-next') && ($('setup-next').onclick = setupNext);
-    $('setup-finish') && ($('setup-finish').onclick = setupFinish);
-    $('setup-warp-test') && ($('setup-warp-test').onclick = setupWarpTest);
-    $('svc-backup-file') && ($('svc-backup-file').addEventListener('change', svcBackupPicked));
-    Array.prototype.forEach.call(document.querySelectorAll('#nav button[data-t]'), function (b) {
-      b.onclick = function () { navTo(b.getAttribute('data-t')); };
-    });
+    $('setup-warp-test') && $('setup-warp-test').addEventListener('click', setupWarpTest);
   }
-  function setVis(el, on) { if (el) el.style.display = on ? '' : 'none'; }
-  function applyFlags(S) {
-    var meshOn = (S.show_mesh !== false);
-    setVis($('g-mesh'), meshOn);
-    setVis($('meshm'), meshOn);
-    setVis($('dash-mesh-widget'), meshOn);
-    setVis($('btn-ping-mesh'), meshOn);
-    setVis($('pill-mesh'), meshOn);
-    var wm = $('w-mesh-st');
-    if (wm) setVis(wm.parentElement, meshOn);
+
+  /* ================= BOOTSTRAP ================= */
+  function bootstrap() {
+    var detach = function () {
+      initA11y();
+      applyLang();
+      setGroup('home');
+      renderSubnav('home');
+      activateTab('dashboard');
+    };
+    fetch('/api/state', { cache: 'no-store', headers: authHdr() })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok && !j.error) j.error = 'HTTP_' + r.status;
+          V.S = j || {};
+          applyFlags(V.S);
+          detach();
+          if (j && j.setup_complete === false) setupShow();
+          if (j && j.error) toast(String(j.error), false);
+        });
+      })
+      .catch(function () {
+        V.S = {};
+        detach();
+        toast(_t('t.err'), false);
+      });
   }
-  function init() {
-    try {
-      var th = localStorage.getItem(LS.theme) || 'dark';
-      document.documentElement.setAttribute('data-theme', th);
-      $('theme-btn').textContent = th === 'dark' ? '🌙' : '☀️';
-    } catch (e) { }
-    initTabMeta();
-    applyLang();
-    /* Заголовок вкладки рисуем сами: после F5 активна первая .tab.show из HTML,
-       а #tb-name оставался сырым текстом до перевода — название «проскакивало» */
-    navTo(CFG.tab || 'status', true);
+  document.addEventListener('DOMContentLoaded', function () {
+    applyTheme();
     bindActions();
-    loadState();
-    loadUpdate();
-    setInterval(function () { loadState(true); }, 5000);
-    setInterval(function () { loadUpdate(); }, 30000);
-    setInterval(function () { if (CFG.tab === 'logs') loadLog(); }, 10000);
-    setInterval(function () { if (CFG.tab === 'service') loadService(); }, 6000);
-    var orig = loadState;
-    loadState = function (soft) { orig(soft); };
-  }
-  document.addEventListener('DOMContentLoaded', init);
+    bootstrap();
+  });
 })();
