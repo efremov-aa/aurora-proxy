@@ -247,3 +247,11 @@
 [data-theme="dark"] .table tr:hover td{background:var(--surface-3)}
 [data-theme="dark"] .stat-value.grad{filter:brightness(1.15)}
 [data-theme="dark"] .switch,.switch.on{box-shadow:none}
+
+
+/* Компактные быстрые переходы под верхней навигацией */
+.navjump-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.navjump-label{font-size:12px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
+.navjump{padding:5px 11px;background:var(--surface);border:1px solid var(--line);
+  color:var(--ink-2);border-radius:100px;font:inherit;font-size:12px;cursor:pointer;transition:all .15s}
+.navjump:hover{background:var(--surface-2);border-color:var(--accent-1);color:var(--ink)}

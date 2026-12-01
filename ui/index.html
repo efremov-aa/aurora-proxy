@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/style.css">
-<title>Aurora 2.0.3 — Dock</title>
+<title>Aurora 2.0.4 — Dock</title>
 
 </head>
 <body>
@@ -14,7 +14,7 @@
     <div class="brand-sticker">🐱</div>
     <div>
       <div class="brand-name">Aurora</div>
-      <div class="brand-ver">v2.0.3 · Кот-хозяин</div>
+      <div class="brand-ver">v2.0.4 · Кот-хозяин</div>
     </div>
   </div>
   <div class="groups">
@@ -34,7 +34,7 @@
     <span class="sp"><span class="dot on"></span>VPN</span>
     <span class="sp"><span class="dot mesh"></span>Mesh · 4</span>
     <span class="sp mono" style="font-size:11.5px">203.0.113.42</span>
-    <span class="sp version">v2.0.3</span>
+    <span class="sp version">v2.0.4</span>
   </div>
 </nav>
 
@@ -43,13 +43,14 @@
 <div class="content" id="content">
 
   <section class="tab active" id="t-dashboard">
-    <div class="quick-actions" style="margin-bottom:16px">
-        <button class="btn sm" data-act="nav" data-tab="update">→ Обновление</button>
-        <button class="btn sm" data-act="nav" data-tab="mesh-topo">→ Топология</button>
-        <button class="btn sm" data-act="nav" data-tab="mesh-routes">→ Маршруты</button>
-        <button class="btn sm" data-act="nav" data-tab="keys">→ Ключи</button>
-        <button class="btn sm" data-act="nav" data-tab="logs">→ Логи</button>
-        <button class="btn sm" data-act="nav" data-tab="rusegment">→ Ру-сегмент</button>
+    <div class="navjump-row" style="margin-bottom:16px">
+      <span class="navjump-label">Быстрые переходы</span>
+      <button class="navjump" data-act="nav" data-tab="update">Обновление</button>
+      <button class="navjump" data-act="nav" data-tab="mesh-topo">Топология</button>
+      <button class="navjump" data-act="nav" data-tab="mesh-routes">Маршруты</button>
+      <button class="navjump" data-act="nav" data-tab="keys">Ключи</button>
+      <button class="navjump" data-act="nav" data-tab="logs">Логи</button>
+      <button class="navjump" data-act="nav" data-tab="rusegment">Ру-сегмент</button>
     </div>
     <div class="page-head">
       <div><h1>Обзор</h1><p class="sub">Всё локально · без внешних серверов</p></div>
@@ -179,10 +180,10 @@
   <section class="tab" id="t-devices">
     <div class="page-head"><div><h1>Устройства</h1><p class="sub">Клиенты в вашей сети · локальный меш</p></div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
-      <div class="device"><div class="device-icon">💻</div><div style="flex:1"><div class="device-name">MacBook Pro · этот</div><div class="device-meta">10.42.0.3 · WebSocket</div></div><span class="badge ok">online</span></div>
-      <div class="device"><div class="device-icon">📱</div><div style="flex:1"><div class="device-name">iPhone 15</div><div class="device-meta">10.42.0.32 · TG-WS</div></div><span class="badge ok">online</span></div>
-      <div class="device"><div class="device-icon">🖥️</div><div style="flex:1"><div class="device-name">home-pi</div><div class="device-meta">10.42.0.30 · меш-узел</div></div><span class="badge ok">online</span></div>
-      <div class="device"><div class="device-icon">📺</div><div style="flex:1"><div class="device-name">TV Box</div><div class="device-meta">10.42.0.31 · VLESS</div></div><span class="badge warn">idle</span></div>
+      <div class="device"><div class="device-icon">💻</div><div style="flex:1"><div class="device-name">MacBook Pro · этот</div><div class="device-meta">10.42.0.4 · WebSocket</div></div><span class="badge ok">online</span></div>
+      <div class="device"><div class="device-icon">📱</div><div style="flex:1"><div class="device-name">iPhone 15</div><div class="device-meta">10.42.0.42 · TG-WS</div></div><span class="badge ok">online</span></div>
+      <div class="device"><div class="device-icon">🖥️</div><div style="flex:1"><div class="device-name">home-pi</div><div class="device-meta">10.42.0.40 · меш-узел</div></div><span class="badge ok">online</span></div>
+      <div class="device"><div class="device-icon">📺</div><div style="flex:1"><div class="device-name">TV Box</div><div class="device-meta">10.42.0.41 · VLESS</div></div><span class="badge warn">idle</span></div>
     </div>
   </section>
 
@@ -283,9 +284,9 @@ yandex.ru</textarea></div>
       <table class="table">
         <thead><tr><th>Имя</th><th>Адрес</th><th>Роль</th><th>Ping</th><th>Статус</th></tr></thead>
         <tbody>
-          <tr><td>MacBook Pro</td><td class="mono">10.42.0.3</td><td>этот узел</td><td class="mono">—</td><td><span class="badge ok">online</span></td></tr>
-          <tr><td>home-pi</td><td class="mono">10.42.0.30</td><td>relay</td><td class="mono">3 ms</td><td><span class="badge ok">online</span></td></tr>
-          <tr><td>nas-lan</td><td class="mono">10.42.0.30</td><td>leaf</td><td class="mono">6 ms</td><td><span class="badge ok">online</span></td></tr>
+          <tr><td>MacBook Pro</td><td class="mono">10.42.0.4</td><td>этот узел</td><td class="mono">—</td><td><span class="badge ok">online</span></td></tr>
+          <tr><td>home-pi</td><td class="mono">10.42.0.40</td><td>relay</td><td class="mono">3 ms</td><td><span class="badge ok">online</span></td></tr>
+          <tr><td>nas-lan</td><td class="mono">10.42.0.40</td><td>leaf</td><td class="mono">6 ms</td><td><span class="badge ok">online</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -329,7 +330,7 @@ yandex.ru</textarea></div>
         <thead><tr><th>Назначение</th><th>Через</th><th>Приоритет</th><th></th></tr></thead>
         <tbody>
           <tr><td><code>*.local</code></td><td>direct</td><td class="mono">10</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
-          <tr><td><code>10.42.0.3/24</code></td><td>mesh</td><td class="mono">20</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
+          <tr><td><code>10.42.0.4/24</code></td><td>mesh</td><td class="mono">20</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
           <tr><td><code>*.ru</code></td><td>warp</td><td class="mono">30</td><td><button class="btn sm danger" data-act="toast">Удалить</button></td></tr>
         </tbody>
       </table>
@@ -348,9 +349,9 @@ yandex.ru</textarea></div>
     <div class="page-head"><div><h1>Обновление</h1><p class="sub">Подпись · sha256 · backup → replace → restart</p></div></div>
     <div class="card" style="margin-bottom:16px">
       <div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">
-        <div><div class="stat-label">Текущая</div><div class="stat-value mono" style="font-size:36px">2.0.3</div></div>
+        <div><div class="stat-label">Текущая</div><div class="stat-value mono" style="font-size:36px">2.0.4</div></div>
         <div style="font-size:36px;color:var(--ink-4);font-weight:300">→</div>
-        <div><div class="stat-label">Последняя</div><div class="stat-value mono" style="font-size:36px">2.0.3</div></div>
+        <div><div class="stat-label">Последняя</div><div class="stat-value mono" style="font-size:36px">2.0.4</div></div>
         <div style="margin-left:auto"><span class="badge grad" style="padding:6px 14px;font-size:13px">актуально</span></div>
       </div>
       <div class="progress" style="margin-top:22px"><div style="width:100%"></div></div>
@@ -372,7 +373,7 @@ yandex.ru</textarea></div>
       <div class="tl-item">
         <div class="tl-date">2025-01-15</div>
         <div class="tl-content">
-          <h3>2.0.3 <span class="badge grad">текущая</span></h3>
+          <h3>2.0.4 <span class="badge grad">текущая</span></h3>
           <div class="tl-name">Кот-хозяин</div>
           <ul><li>Все возможности доступны сразу</li><li>Меш работает локально, без мастера</li><li>WARP / MASQUE без квот</li></ul>
         </div>

@@ -2000,6 +2000,9 @@
       b.setAttribute('aria-selected', 'false');
       b.tabIndex = -1;
       b.textContent = lab(tab);
+      // Клики навигации вешаем здесь: кнопки создаются динамически и
+      // bindActions() (выполняется до bootstrap) их ещё не видит.
+      b.addEventListener('click', function () { activateTab(tab.t); });
       s.appendChild(b);
     });
   }
