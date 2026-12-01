@@ -4,8 +4,8 @@
 
 **Свой прокси, своя панель, локальная меш-сеть — без подписок, оплаты и квот.**
 
-![Version](https://img.shields.io/badge/version-2.0.0-blue)
-![Release](https://img.shields.io/badge/release-2.0.0%20%22%D0%9A%D0%BE%D1%82-%D1%85%D0%BE%D0%B7%D1%8F%D0%B8%D0%BD%22-blue)
+![Version](https://img.shields.io/badge/version-2.0.1-blue)
+![Release](https://img.shields.io/badge/release-2.0.1%20%22%D0%9A%D0%BE%D1%82-%D1%85%D0%BE%D0%B7%D1%8F%D0%B8%D0%BD%22-blue)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 ![Platform](https://img.shields.io/badge/platform-linux%20%7C%20windows-lightgrey)
 ![Python](https://img.shields.io/badge/Python-3.12%20stdlib-3776AB?logo=python)
@@ -48,7 +48,7 @@
 - 🐾 **общая меш-сеть** — я умею ждать друзей, играть с ними в общей группе, переписываться и
   разговаривать.
 
-**Версия:** `VERSION=2.0.0`, `VERSION_NAME=Кот-хозяин`
+**Версия:** `VERSION=2.0.1`, `VERSION_NAME=Кот-хозяин`
 
 ### 🐾 Честно сразу
 
@@ -87,16 +87,16 @@ Aurora — **не VPN-сервис**, **не анонимайзер** и **не 
 
 ## 📦 Загрузка
 
-Мяу! Всё лежит в [Release v2.0.0 «Кот-хозяин»](https://github.com/efremov-aa/aurora-proxy/releases).
+Мяу! Всё лежит в [Release v2.0.1 «Кот-хозяин»](https://github.com/efremov-aa/aurora-proxy/releases).
 
 <details>
 <summary>📋 Ассеты релиза</summary>
 
 | Ассет | Что внутри |
 |---|---|
-| `Aurora-v2.0.0-linux.zip` | Linux-версия: модули, `ui/`, `proxy/`, `Dockerfile`, `docker-compose.yml`, systemd-юниты |
-| `Aurora-v2.0.0-windows.zip` | Windows-версия (папка `windows/`): те же модули + `bin/`, `nssm/`, `installer/`, `download_xray.ps1` |
-| `Aurora-Setup-2.0.0.exe` 🪟 | **Установщик для Windows**: ставит Aurora как службу **NSSM «Aurora»**, xray и TG-WS внутри, авто-обновление |
+| `Aurora-v2.0.1-linux.zip` | Linux-версия: модули, `ui/`, `proxy/`, `Dockerfile`, `docker-compose.yml`, systemd-юниты |
+| `Aurora-v2.0.1-windows.zip` | Windows-версия (папка `windows/`): те же модули + `bin/`, `nssm/`, `installer/`, `download_xray.ps1` |
+| `Aurora-Setup-2.0.1.exe` 🪟 | **Установщик для Windows**: ставит Aurora как службу **NSSM «Aurora»**, xray и TG-WS внутри, авто-обновление |
 | `*.sig` | Подпись Ed25519 каждого ассета: авто-обновление не примет неподписанный файл 🐾 |
 
 Подпись релизов проверена: Ed25519, fingerprint `ca4f87c9999e0282…`. Скачанный архив побайтно
@@ -275,7 +275,7 @@ docker compose up -d --build
 <details>
 <summary>🪟 Вариант 3 — Windows</summary>
 
-Скачайте `Aurora-Setup-2.0.0.exe` и запустите: ставится служба **NSSM «Aurora»**.
+Скачайте `Aurora-Setup-2.0.1.exe` и запустите: ставится служба **NSSM «Aurora»**.
 Данные — в `%LOCALAPPDATA%\Aurora`. Альтернатива — ручная установка из [`windows/README-windows.md`](windows/README-windows.md).
 
 </details>

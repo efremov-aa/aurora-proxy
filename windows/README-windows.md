@@ -1,14 +1,14 @@
-# 🐱 Aurora на Windows — сборка v2.0.0 «Кот-хозяин» 🐾
+# 🐱 Aurora на Windows — сборка v2.0.1 «Кот-хозяин» 🐾
 
 > Мяу! На Windows у меня всё то же, что на Linux и в Docker — те же модули, та же логика, — но
 > живёт я под службой **NSSM «Aurora»**. Окна консоли не вылезают, IP я нахожу сама, обновление
 > подписано и проверяется. Мягкие лапки, острый туннель. 🐾
 
 ![mascot](https://img.shields.io/badge/mascot-%F0%9F%90%B1-pink)
-![version](https://img.shields.io/badge/version-2.0.0-pink)
+![version](https://img.shields.io/badge/version-2.0.1-pink)
 ![windows](https://img.shields.io/badge/windows-10%2F11%20x64-blue)
 
-**Версия:** `VERSION=2.0.0`, `VERSION_NAME=Кот-хозяин`
+**Версия:** `VERSION=2.0.1`, `VERSION_NAME=Кот-хозяин`
 
 Основа — публичный репозиторий [`aurora-proxy`](https://github.com/efremov-aa/aurora-proxy).
 Что я умею, окружение и меш-сеть — в [корневом README](../README.md); здесь только
@@ -18,7 +18,7 @@
 
 ## 📥 Установка (рекомендуется)
 
-1. Скачайте **`Aurora-Setup-2.0.0.exe`** из [Releases](https://github.com/efremov-aa/aurora-proxy/releases)
+1. Скачайте **`Aurora-Setup-2.0.1.exe`** из [Releases](https://github.com/efremov-aa/aurora-proxy/releases)
    и запустите от администратора.
 2. Установщик собирает `Aurora.exe` + `_internal\` (xray v26.9.9, geoip/geosite, `wintun.dll`,
    `tg-ws-proxy.exe`, nssm, `ui\`), ставит службу **NSSM «Aurora»** (автозапуск, авто-рестарт)

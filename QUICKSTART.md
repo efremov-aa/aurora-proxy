@@ -12,9 +12,9 @@
 
 | Вариант | Когда брать | Файл |
 | --- | --- | --- |
-| 🪟 Windows | домашний ПК / ноутбук | `Aurora-Setup-2.0.0.exe` |
-| 🐧 Linux + systemd | VPS / выделенный сервер | `Aurora-v2.0.0-linux.zip` |
-| 🐳 Docker | контейнерный хост | `Aurora-v2.0.0-linux.zip` |
+| 🪟 Windows | домашний ПК / ноутбук | `Aurora-Setup-2.0.1.exe` |
+| 🐧 Linux + systemd | VPS / выделенный сервер | `Aurora-v2.0.1-linux.zip` |
+| 🐳 Docker | контейнерный хост | `Aurora-v2.0.1-linux.zip` |
 
 Все файлы — в [Releases](https://github.com/efremov-aa/aurora-proxy/releases). Подписи `.sig` проверяются автоматически.
 
@@ -24,7 +24,7 @@
 
 ### 🪟 Windows
 
-1. Запусти `Aurora-Setup-2.0.0.exe` от администратора.
+1. Запусти `Aurora-Setup-2.0.1.exe` от администратора.
 2. Служба **NSSM «Aurora»** встанет сама, xray и TG-WS внутри.
 3. Открой `http://127.0.0.1:8890/`.
 
@@ -32,7 +32,7 @@
 
 ```bash
 # Python 3.12+ и xray v26.9.9 уже должны быть на хосте
-unzip Aurora-v2.0.0-linux.zip -d ~/aurora
+unzip Aurora-v2.0.1-linux.zip -d ~/aurora
 cd ~/aurora
 systemctl --user enable --now aurora
 ```
@@ -46,7 +46,7 @@ AURORA_EXTRA_HOSTS="10.0.0.5;myhost.lan"
 ### 🐳 Docker
 
 ```bash
-unzip Aurora-v2.0.0-linux.zip -d aurora && cd aurora
+unzip Aurora-v2.0.1-linux.zip -d aurora && cd aurora
 cp .env.example .env
 docker compose up -d --build
 ```
