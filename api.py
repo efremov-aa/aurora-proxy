@@ -282,8 +282,15 @@ def _host_in_lan(ip):
         return True
     if client.version != server.version:
         return False
+    cidr = str(os.environ.get("AURORA_MGMT_CIDR", "") or "").strip()
+    if cidr:
+        try:
+            return client in ipaddress.ip_network(cidr, strict=False)
+        except ValueError:
+            pass
+    # Управление — только домашний сегмент /24 (IPv6 — /64), а не весь /16.
     if server.version == 4:
-        return client in ipaddress.ip_network(str(server) + "/16", strict=False)
+        return client in ipaddress.ip_network(str(server) + "/24", strict=False)
     return client in ipaddress.ip_network(str(server) + "/64", strict=False)
 
 
@@ -333,7 +340,7 @@ def _twofa_ok(self):
     if config.get("lan_only", False) and _host_in_lan(self.client_address[0]):
         return True
     pin = config.get("ui_pin", "")
-    return bool(pin) and self.headers.get("X-2FA", "") == pin
+    return bool(pin) and hmac.compare_digest(str(pin), str(self.headers.get("X-2FA", "")))
 
 
 def _as_bool(v):
@@ -961,12 +968,19 @@ class Handler(BaseHTTPRequestHandler):
         if not trusted and path in ("/api/log", "/api/logs", "/api/recovery/log",
                                     "/api/routes", "/api/diag", "/api/speed",
                                     "/api/autocheck", "/api/failover", "/api/notify",
-                                    "/api/autobackup", "/api/export/client"):
+                                    "/api/autobackup", "/api/export/client",
+                                    "/api/warp", "/api/masque"):
             self._send(*_json({"error": "management authentication required"}, 403))
             return
         # Меш и все остальные разделы доступны локально, без команды мастера.
         if path == "/api/state":
             self._send(*_json(_project_state(build_state(local=trusted), trusted)))
+            return
+        if path == "/api/warp":
+            self._send(*_json(warp.status()))
+            return
+        if path == "/api/masque":
+            self._send(*_json(masque.status()))
             return
         if path in ("/api/log", "/api/logs"):
             lines = config.log_tail()

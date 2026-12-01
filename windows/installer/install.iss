@@ -1,12 +1,12 @@
 ﻿; Aurora Proxy - Inno Setup 7 installer for the Windows bundle
 ; SrcDir is passed on the command line:
-;   ISCC.exe /DSrcDir=C:\path\to\dist\Aurora /DAuroraVersion=2.0.2 /DAuroraVersionName=Кот-хозяин install.iss
+;   ISCC.exe /DSrcDir=C:\path\to\dist\Aurora /DAuroraVersion=2.0.3 /DAuroraVersionName=Кот-хозяин install.iss
 
 #ifndef SrcDir
   #define SrcDir "..\..\..\Temp\opencode\aurora_build\dist\Aurora"
 #endif
 #ifndef AuroraVersion
-  #define AuroraVersion "2.0.2"
+  #define AuroraVersion "2.0.3"
 #endif
 #ifndef AuroraVersionName
   #define AuroraVersionName "Кот-хозяин"
